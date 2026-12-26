@@ -34,4 +34,4 @@
 - [x] **使用 Google Stitch 重新設計極簡風 UI**：建立 Stitch 設計系統 `SOIL Share Minimal Botanical`（`#0E6135` / `#7CB33B` / `#4A3F35` / `#f6f8f7`），改寫老師端（`ui/index.html`、投影模式、設定彈窗）與學員端（`student_page.py`）為零 CDN、極細分隔線、單線條 SVG 圖示的極簡風格並重打包 `.exe`
 - [x] **修復關閉視窗後背景程序殘留問題**：新增前端 `heartbeat` + `pagehide sendBeacon` 與後端 `_LifecycleMonitor` watchdog（關閉視窗約 3 秒自動結束，F5 重整不會誤關），並清除先前殘留的 6 個背景程序
 - [x] **優化主版面閒置／進行中視覺對稱**：改為頂部對齊、雙欄像素切齊、右側極簡白底卡片、0 檔時柔和停用「開始分享」並隱藏冗餘文字，預設視窗調為 `1020×660`
-- [ ] 確認是否需要針對老師端撰寫圖文操作說明或教學簡報（若有來源資料再建立 `materials/` 目錄）
+- [x] 撰寫真實截圖圖解使用說明書 `docs/USER-GUIDE.md` 與 `docs/screenshots/`（9 張去識別化實際畫面），並升級 `README.md` 首頁預覽圖與下載入口

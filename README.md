@@ -1,7 +1,21 @@
-# SOIL Share — 課堂雲端快傳（純 Cloudflare R2 加速版）
+# SOIL Share — 課堂雲端快傳
 
-專為教學現場設計的 Windows 桌面檔案分享工具，解決傳統 HFS 必須「同一個區網」才能分享的限制。  
-檔案只需由老師電腦上傳 **1 次** 至 Cloudflare R2，即可讓 **100 位以上學員**（不管連教室 Wi-Fi、手機熱點還是遠端網路）直接透過電腦瀏覽器高速下載，下課按停止分享即自動清除雲端檔案。
+<p align="center">
+  <img src="ui/soil-share-logo.svg" alt="SOIL Share Logo" width="300" />
+</p>
+
+> **下載與說明**：[GitHub Releases 下載免安裝版 (v1.0.1)](https://github.com/chunyifish/SOIL-Share/releases/latest) ｜ [完整真實截圖使用說明書](docs/USER-GUIDE.md)
+
+專為教學現場設計的 Windows 桌面檔案分享工具，延續 SOIL 系列極簡視覺風格，解決傳統 HFS 必須「同一個區網」才能分享的限制。  
+檔案只需由老師電腦上傳 **1 次** 至 Cloudflare R2，即可讓 **100 位以上學員**（不論連教室 Wi-Fi、手機熱點還是遠端網路）直接透過瀏覽器高速下載，下課按停止分享即自動清除雲端檔案。
+
+## 畫面預覽（實際軟體截圖）
+
+| 老師端分享中（固定入口短網址） | 投影大字模式 | 學員端下載頁 |
+| --- | --- | --- |
+| ![老師端分享中畫面](docs/screenshots/02-teacher-active.png) | ![投影大字模式](docs/screenshots/03-teacher-projector.png) | ![學員端下載頁](docs/screenshots/08-student-download.png) |
+
+> 更多設定流程（3 分頁設定視窗、取件碼輸入頁、Worker 閒置狀態頁）請見 [完整圖解使用說明書](docs/USER-GUIDE.md)。
 
 ## 特色功能
 - **零外部套件依賴**：僅使用 Python 3 標準函式庫，免 `pip install`，雙擊即可開啟獨立桌面視窗。
@@ -55,6 +69,7 @@
 - `setup_code.py`：零依賴設定碼編解碼器（支援 `SOILSHARE1.`、`SOILSHARE1E.` PBKDF2-HMAC-SHA256 加密設定碼與 JSON 匯入）
 - `student_page.py`：動態產生學員端下載網頁 `index.html` 與 `manifest.json`（含取件碼雜湊路徑保護）
 - `ui/`：老師端介面與品牌資源資料夾，內含 `ui/index.html`（操作介面與投影大字模式）、`ui/soil-share-logo.svg`、`ui/soil-share-icon.svg`（延續 SOIL 系列 `#0E6135` / `#7CB33B` / `#4A3F35` 視覺識別）
+- `docs/`：圖解使用說明書（`docs/USER-GUIDE.md`）與去識別化實際軟體截圖（`docs/screenshots/`）
 - `assets/`：應用程式圖示資源（`soil-share.ico`、`soil-share-icon-256.png`）
 - `outputs/`：打包交付物（`SOIL-Share-Portable.exe`，不含任何個人金鑰或設定檔）
 - `worker/`：輕量 Cloudflare Worker（`worker/index.js`），直接綁定 R2 儲存桶 `BUCKET` 提供固定入口自動跳轉（`/` → `s/latest.json` 目前場次）、零廣告短網址（`/<代碼>`）、大檔 `Range` 串流、健康檢查 `/health` 與極簡中文狀態頁

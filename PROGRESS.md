@@ -1,7 +1,7 @@
 # PROGRESS.md — 專案進度紀錄
 
 - **更新日期**：2026-12-26
-- **目前狀態**：**SOIL Share** 已完成 Worker **固定入口 `/` 自動跳轉**部署（`4297d03e`）與新版 [outputs/SOIL-Share-Portable.exe](outputs/SOIL-Share-Portable.exe)（12.7 MB）打包驗證，單元測試 21/21 通過；等待實測一次「開始分享 → 訪問根網址自動跳轉 → 停止清除」並確認是否發布 GitHub `v1.0.1`。
+- **目前狀態**：**SOIL Share** `v1.0.1` 已上線 GitHub；已完成圖解使用說明書 [docs/USER-GUIDE.md](docs/USER-GUIDE.md) 與 9 張去識別化實際軟體截圖（`docs/screenshots/`），並同步升級 `README.md`（待確認是否推送文件更新至 GitHub）。
 
 ## 已完成
 - 盤點根目錄與 `ui/` 既有檔案：`app.py`、`r2_client.py`、`student_page.py`、`ui/index.html`、`test_classdrop.py`、`ClassDropR2.pyw`、`啟動課堂快傳.bat`、`README.md`。
@@ -41,6 +41,7 @@
 - 同步完成主版面閒置／進行中對稱優化（`1020×660` 預設視窗、頂部對齊、雙欄像素切齊、右側 `.panel-card`、巢狀 `#f6f8f7` 分享中區塊、0 檔時柔和停用「開始分享」）。
 - 執行 `python -m unittest test_classdrop.py -v`：**20/20 通過**（1.327s）；重打包 **`outputs/SOIL-Share-Portable.exe`（12.7 MB）** 並通過煙霧測試。
 - 實作 **Worker 固定入口自動跳轉**（[worker/index.js](worker/index.js)、[app.py](app.py)、[ui/index.html](ui/index.html)）：開始／更新分享時寫入 `s/latest.json`，停止並清除時一併刪除；訪問根路徑 `/` 即時 `302`（`no-store`）跳轉至目前場次，無進行中分享時顯示極簡中文狀態頁；老師端與投影大字模式改以固定入口為主顯示（底下小字保留 `/<代碼>` 直連連結）。已重新部署至 Cloudflare（版本 `4297d03e`），驗證 `/health` 與 `/` 狀態頁正常，**`test_classdrop.py` 21/21 通過**（1.296s），並重打包驗證最新 **`outputs/SOIL-Share-Portable.exe`**。
+- 參照 `SOIL Class` / `SOIL Meet` 說明書格式，以 Playwright 實際渲染並擷取 **9 張去識別化真實截圖**（`docs/screenshots/`：`01-teacher-idle.png` ～ `09-worker-idle.png`，全數使用示範資料 `soil-share.example.workers.dev` 與假金鑰），撰寫完整圖解使用說明書 [docs/USER-GUIDE.md](docs/USER-GUIDE.md)，並升級 [README.md](README.md) 加入置中 Logo、Release 下載連結與三格畫面預覽。
 
 ## 進行中
 - 無進行中的程式碼修改任務。
