@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOIL Share — 課堂雲端快傳</title>
+  <link rel="icon" type="image/svg+xml" href="/soil-share-icon.svg" />
+  <style>
+    :root {
+      --bg: #f6f8f7;
+      --surface: #ffffff;
+      --surface-subtle: #eff3f0;
+      --text: #1c2420;
+      --text-strong: #111815;
+      --muted: #606c66;
+      --faint: #8c9690;
+      --line: #e2e6e2;
+      --line-strong: #cdd3ce;
+      --primary: #0E6135;
+      --primary-hover: #0a4d2a;
+      --primary-soft: rgba(14, 97, 53, 0.08);
+      --primary-soft-hover: rgba(14, 97, 53, 0.14);
+      --leaf: #7CB33B;
+      --soil-brown: #4A3F35;
+      --danger: #a63d2e;
+      --danger-soft: #fdf4f2;
+      --danger-line: #ebd0ca;
+      --warn-bg: #fcfaf2;
+      --warn-line: #e7dec2;
+      --warn-text: #7a5c14;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Segoe UI", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Bar */
+    .topbar {
+      width: 100%;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(246, 248, 247, 0.92);
+      backdrop-filter: blur(8px);
+    }
+    .topbar-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .soil-logo {
+      display: block;
+      width: 150px;
+      height: auto;
+      flex: none;
+    }
+    .brand-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--line-strong);
+      flex: none;
+    }
+    .brand-sub {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: none;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .status-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--faint);
+      flex: none;
+    }
+    .status-pill.ok .dot { background: var(--primary); }
+    .status-pill.ok { color: var(--text); }
+    .status-pill.warn .dot { background: #c28e1e; }
+    .status-pill.warn { color: var(--warn-text); background: var(--warn-bg); border-color: var(--warn-line); }
+
+    /* Icons */
+    .ico {
+      width: 16px;
+      height: 16px;
+      flex: none;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
+    }
+    .btn:focus-visible, .input:focus-visible, .icon-btn:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 500;
+      padding: 10px 20px;
+      font-size: 14px;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .btn-soft:hover:not(:disabled) { background: var(--primary-soft-hover); }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--line);
+    }
+    .btn-outline:hover:not(:disabled) { border-color: var(--line-strong); background: #fff; color: var(--text-strong); }
+    .btn-ghost-plain {
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 10px;
+    }
+    .btn-ghost-plain:hover:not(:disabled) { color: var(--text-strong); }
+    .btn-stop {
+      background: transparent;
+      color: var(--muted);
+      border-color: var(--line-strong);
+      padding: 10px 16px;
+      font-size: 14px;
+    }
+    .btn-stop:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: var(--danger-line);
+      color: var(--danger);
+    }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .btn-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .btn-pill:hover:not(:disabled) { border-color: var(--line-strong); background: #fff; color: var(--text-strong); }
+    .btn-top {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .btn-top:hover { background: #fff; border-color: var(--line-strong); color: var(--text-strong); }
+
+    /* Main Workspace */
+    .main {
+      flex: 1;
+      width: 100%;
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 28px 28px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+    }
+    .banner {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-line);
+      color: var(--warn-text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 48px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .workspace { grid-template-columns: 1fr; gap: 36px; }
+      .brand-divider, .brand-sub { display: none; }
+      .main { padding: 16px 20px 24px; justify-content: flex-start; }
+      .topbar-inner { padding: 14px 20px; }
+    }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .sec-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-strong);
+      letter-spacing: 0.02em;
+    }
+    .sec-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .text-action {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--faint);
+      cursor: pointer;
+    }
+    .text-action:hover { color: var(--text-strong); }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1px dashed #cfd5cf;
+      border-radius: 12px;
+      background: var(--surface);
+      padding: 36px 24px;
+      text-align: center;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: #f2f7f3;
+    }
+    .drop-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--primary);
+      margin: 0 auto 14px;
+      display: grid;
+      place-items: center;
+    }
+    .drop-icon svg { width: 18px; height: 18px; }
+    .dropzone-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+    .dropzone-btns {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Hairline File List */
+    .file-list {
+      list-style: none;
+      margin: 20px 0 0;
+      padding: 0;
+      max-height: 280px;
+      overflow-y: auto;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .file-list.empty {
+      border-bottom: none;
+      color: var(--faint);
+      font-size: 12px;
+      padding: 18px 0 4px;
+      text-align: center;
+    }
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 4px;
+      border-bottom: 1px solid var(--line);
+      transition: background 0.12s ease;
+    }
+    .file-row:last-child { border-bottom: none; }
+    .file-row:hover { background: rgba(255, 255, 255, 0.55); }
+    .file-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .file-left .ico { color: var(--faint); }
+    .file-name {
+      font-size: 14px;
+      color: var(--text-strong);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .file-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: none;
+    }
+    .file-size {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--faint);
+    }
+    .remove-btn {
+      background: transparent;
+      border: none;
+      color: var(--faint);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      opacity: 0.35;
+      transition: opacity 0.12s ease, color 0.12s ease;
+    }
+    .file-row:hover .remove-btn, .remove-btn:focus-visible { opacity: 1; }
+    .remove-btn:hover { color: var(--danger); }
+
+    /* Minimal Underline Form */
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--line-strong);
+      border-radius: 0;
+      padding: 8px 0;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text-strong);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .input::placeholder { color: var(--faint); }
+    .input:focus { border-bottom-color: var(--primary); }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: end;
+    }
+    .checkbox-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 9px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 26px;
+    }
+    .action-row .btn-primary { flex: 1; }
+
+    /* Progress */
+    .progress-wrap {
+      margin-top: 24px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .progress-bar-bg {
+      height: 4px;
+      background: var(--surface-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0 10px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--leaf));
+      transition: width 0.2s ease;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--faint);
+      font-family: var(--mono);
+    }
+
+    /* Active Share Card */
+    .share-box {
+      margin-top: 24px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .share-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--primary);
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--primary);
+      animation: softPulse 2.2s ease-in-out infinite;
+    }
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .pin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--soil-brown);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      padding: 2px 10px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+    .url-field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .url-display {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text-strong);
+      word-break: break-all;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      user-select: all;
+      min-width: 0;
+      flex: 1;
+    }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--faint);
+      padding: 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    .icon-btn:hover { color: var(--primary); }
+    .share-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .share-actions .push-right { margin-left: auto; }
+    .share-footnote {
+      padding-top: 12px;
+      border-top: 1px solid var(--surface-subtle);
+      font-size: 11px;
+      color: var(--faint);
+      word-break: break-all;
+    }
+
+    .error-box {
+      margin-top: 16px;
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-line);
+      color: var(--danger);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    /* Footer */
+    .footer {
+      width: 100%;
+    }
+    .footer-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 16px 28px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--faint);
+      gap: 12px;
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 36, 32, 0.36);
+      backdrop-filter: blur(2px);
+      display: grid;
+      place-items: center;
+      z-index: 50;
+      padding: 20px;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 22px 26px;
+      box-shadow: 0 18px 48px rgba(17, 24, 21, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+    }
+    .seg-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .seg-tab:hover { color: var(--text-strong); }
+    .seg-tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(17, 24, 21, 0.08);
+    }
+    .tab-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-strong);
+    }
+    .modal-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .modal-box .input {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+    .modal .form-stack { gap: 9px; }
+    .modal .form-stack .input { padding: 5px 0; font-size: 13px; }
+    .modal-box .input:focus { border-color: var(--primary); }
+    .modal-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .modal-row-acc {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 540px) {
+      .modal-row-2, .modal-row-acc { grid-template-columns: 1fr; }
+    }
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 2px;
+    }
+    .export-details {
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+    .export-details summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      list-style: none;
+    }
+    .export-details summary::-webkit-details-marker { display: none; }
+    .export-details summary:hover { color: var(--text-strong); }
+
+    /* Projector Fullscreen Overlay (Serene Light Classroom Mode) */
+    .projector {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      text-align: center;
+      gap: 18px;
+    }
+    .projector-logo {
+      width: 156px;
+      height: auto;
+      margin-bottom: 6px;
+    }
+    .projector-title {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .projector-url {
+      font-family: var(--mono);
+      font-size: clamp(20px, 3.1vw, 44px);
+      font-weight: 500;
+      color: var(--primary);
+      max-width: 94vw;
+      white-space: nowrap;
+      letter-spacing: -0.02em;
+      user-select: all;
+      padding: 12px 20px;
+    }
+    @media (max-width: 720px) {
+      .projector-url { white-space: normal; word-break: break-all; }
+    }
+    .projector-pin {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--soil-brown);
+      letter-spacing: 0.14em;
+      padding: 6px 20px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .projector-hint {
+      font-size: 13px;
+      color: var(--faint);
+      margin-top: 6px;
+    }
+    .projector-close {
+      position: fixed;
+      top: 24px;
+      right: 28px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text-strong);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      z-index: 120;
+      box-shadow: 0 8px 24px rgba(17, 24, 21, 0.18);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img class="soil-logo" src="/soil-share-logo.svg" alt="SOIL Share" />
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-sub">課堂雲端快傳</span>
+      </div>
+      <div class="top-actions">
+        <div id="configBadge" class="status-pill warn"><span class="dot"></span>尚未設定</div>
+        <button id="openSettingsBtn" class="btn btn-top" type="button">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>設定</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div id="leftoverBanner" class="banner hidden">
+      <span id="leftoverText">偵測到上次未清除的雲端分享檔案。</span>
+      <button id="cleanupLeftoverBtn" class="btn btn-outline btn-sm" type="button">立即清除</button>
+    </div>
+
+    <div class="workspace">
+      <!-- Left: Staged Materials -->
+      <section>
+        <div class="sec-head">
+          <h2 class="sec-title">教材檔案</h2>
+          <div class="sec-meta">
+            <span id="stagedSummary">0 個檔案</span>
+            <button id="clearStagedBtn" class="text-action hidden" type="button">清空</button>
+          </div>
+        </div>
+
+        <div id="dropzone" class="dropzone">
+          <div class="drop-icon" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24">
+              <path d="M12 19V5"></path>
+              <path d="M6 11l6-6 6 6"></path>
+            </svg>
+          </div>
+          <div class="dropzone-title">拖曳檔案或資料夾至此</div>
+          <div class="dropzone-btns">
+            <button id="pickFilesBtn" class="btn btn-pill" type="button">選擇檔案</button>
+            <button id="pickFolderBtn" class="btn btn-pill" type="button">選擇資料夾</button>
+          </div>
+        </div>
+
+        <ul id="stagedList" class="file-list empty">尚未加入檔案</ul>
+      </section>
+
+      <!-- Right: Share Control & Live Link -->
+      <section>
+        <div class="sec-head">
+          <h2 class="sec-title">分享設定</h2>
+        </div>
+
+        <div class="form-stack">
+          <div class="field">
+            <label for="shareTitle">頁面標題</label>
+            <input id="shareTitle" class="input" type="text" value="課堂教材下載" placeholder="例如：Day 1 講義與範例" />
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="sharePin">取件碼（選填）</label>
+              <input id="sharePin" class="input" type="text" maxlength="8" placeholder="免密碼" />
+            </div>
+            <label class="checkbox-row" title="使用 r2.dev 時會嘗試縮短連結；若設定 SOIL Share Worker 則直接產生短網址">
+              <input id="autoShorten" type="checkbox" checked />
+              <span>自動短網址</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="startShareBtn" class="btn btn-primary" type="button">開始分享</button>
+          <button id="stopShareBtn" class="btn btn-stop hidden" type="button">停止並清除</button>
+        </div>
+
+        <div id="errorBox" class="error-box hidden"></div>
+
+        <!-- Progress -->
+        <div id="progressWrap" class="progress-wrap hidden">
+          <div id="progressMsg" style="font-size: 13px; font-weight: 500; color: var(--text-strong);">正在上傳...</div>
+          <div class="progress-bar-bg"><div id="progressFill" class="progress-bar-fill"></div></div>
+          <div class="progress-meta">
+            <span id="progressFile" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></span>
+            <span id="progressStats" style="flex: none;">0%</span>
+          </div>
+        </div>
+
+        <!-- Active Share -->
+        <div id="activeShareBox" class="share-box hidden">
+          <div class="share-status">
+            <span class="live-indicator"><span class="live-dot"></span>分享中</span>
+            <span id="modeTag" style="font-size: 11px; color: var(--faint);"></span>
+          </div>
+
+          <div id="activePinPill" class="pin-pill hidden"></div>
+
+          <div class="url-field">
+            <span id="shareUrlText" class="url-display"></span>
+            <button id="copyIconBtn" class="icon-btn" type="button" title="複製連結" aria-label="複製連結">
+              <svg class="ico" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="share-actions">
+            <button id="copyUrlBtn" class="btn btn-soft btn-sm" type="button">複製連結</button>
+            <button id="projectorBtn" class="btn btn-outline btn-sm" type="button">投影大字</button>
+            <button id="shortenBtn" class="btn btn-outline btn-sm hidden" type="button">縮短網址</button>
+            <button id="openUrlBtn" class="btn btn-ghost-plain btn-sm push-right" type="button">預覽頁面</button>
+          </div>
+
+          <div id="fullUrlHint" class="share-footnote hidden"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>SOIL Share 課堂雲端快傳</span>
+      <span>拖曳即可加入 · 下課停止即自動清除</span>
+    </div>
+  </footer>
+
+  <!-- Settings Modal (3-Tab Minimalist View) -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Cloudflare R2 連線設定</h2>
+        <button id="closeSettingsBtn" class="btn btn-ghost-plain btn-sm" type="button">關閉</button>
+      </div>
+
+      <div class="seg-tabs" role="tablist" aria-label="設定方式">
+        <button class="seg-tab active" type="button" role="tab" data-tab="import">快速匯入</button>
+        <button class="seg-tab" type="button" role="tab" data-tab="manual">手動設定</button>
+        <button class="seg-tab" type="button" role="tab" data-tab="export">產生設定碼</button>
+      </div>
+
+      <!-- Tab 1: Import Setup Code -->
+      <div id="pane-import" class="tab-pane">
+        <div class="modal-box" style="padding: 16px; gap: 10px;">
+          <label for="setupCodeInput" style="font-size: 12px; font-weight: 600; color: var(--primary);">貼上設定碼（一鍵填滿 5 個欄位並測試連線）</label>
+          <input id="setupCodeInput" class="input" type="text" placeholder="SOILSHARE1... 或加密碼 SOILSHARE1E..." autocomplete="off" />
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input id="setupCodePass" class="input" type="password" style="flex: 1; min-width: 160px;" placeholder="保護密碼（選填，留空即免密碼）" autocomplete="off" />
+            <button id="importCodeBtn" class="btn btn-primary btn-sm" type="button" style="padding: 8px 16px; font-size: 12.5px;">套用並連線</button>
+          </div>
+          <div id="setupCodeMsg" class="hint" style="font-weight: 500;"></div>
+        </div>
+        <div class="hint">第一次使用或沒有設定碼？切換至「<strong>手動設定</strong>」填寫 Cloudflare R2 欄位。</div>
+      </div>
+
+      <!-- Tab 2: Manual R2 Config -->
+      <div id="pane-manual" class="tab-pane hidden">
+        <div class="form-stack" style="gap: 12px;">
+          <div class="modal-row-acc">
+            <div class="field">
+              <label for="cfgAccountId">Account ID</label>
+              <input id="cfgAccountId" class="input" type="text" placeholder="32 碼英數字" />
+            </div>
+            <div class="field">
+              <label for="cfgBucket">儲存桶名稱（Bucket Name）</label>
+              <input id="cfgBucket" class="input" type="text" placeholder="soil-share-files" />
+            </div>
+          </div>
+          <div class="modal-row-2">
+            <div class="field">
+              <label for="cfgAccessKey">Access Key ID</label>
+              <input id="cfgAccessKey" class="input" type="text" placeholder="API Token Access Key" />
+            </div>
+            <div class="field">
+              <label for="cfgSecretKey">Secret Access Key</label>
+              <input id="cfgSecretKey" class="input" type="password" placeholder="API Token Secret Key" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="cfgPublicUrl">短網址 Worker / 公開存取網址</label>
+            <input id="cfgPublicUrl" class="input" type="text" placeholder="https://soil-share.your-name.workers.dev" />
+            <div class="hint" style="margin-top: 2px;">建議填 Worker 網址享零廣告短連結；亦支援 <code>r2.dev</code>，留空則用 24H 直連。</div>
+          </div>
+        </div>
+
+        <div id="settingsMsg" class="hint" style="font-weight: 500; min-height: 16px;"></div>
+
+        <div class="modal-footer">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="testConnBtn" class="btn btn-outline btn-sm" type="button">測試連線</button>
+            <button id="lifecycleBtn" class="btn btn-outline btn-sm" type="button">啟用 24H 防呆</button>
+          </div>
+          <button id="saveSettingsBtn" class="btn btn-primary btn-sm" type="button" style="padding: 8px 18px; font-size: 13px;">儲存設定</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Export Setup Code -->
+      <div id="pane-export" class="tab-pane hidden">
+        <div class="modal-box" style="padding: 16px; gap: 10px;">
+          <label for="exportCodePass" style="font-size: 12px; font-weight: 600; color: var(--text-strong);">打包目前設定為 1 串設定碼</label>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input id="exportCodePass" class="input" type="password" style="flex: 1; min-width: 160px;" placeholder="保護密碼（選填，自己用可留空）" autocomplete="new-password" />
+            <button id="exportCodeBtn" class="btn btn-primary btn-sm" type="button" style="padding: 8px 16px; font-size: 12.5px;">產生並複製</button>
+          </div>
+          <input id="exportCodeOut" class="input hidden" type="text" readonly style="font-family: var(--mono); font-size: 11.5px;" />
+          <div id="exportCodeMsg" class="hint" style="font-weight: 500;"></div>
+        </div>
+        <div class="hint">自己用留空密碼即可產生免密碼 <code>SOILSHARE1.</code>；若傳給他人請務必設定保護密碼並分開告知。隨時可於 Cloudflare 撤銷金鑰。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Projector Overlay -->
+  <div id="projectorOverlay" class="projector hidden">
+    <button id="closeProjectorBtn" class="btn btn-outline btn-sm projector-close" type="button">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+      <span>關閉投影</span>
+    </button>
+    <img class="projector-logo" src="/soil-share-logo.svg" alt="SOIL Share" />
+    <div id="projectorTitle" class="projector-title">課堂教材下載</div>
+    <div id="projectorUrl" class="projector-url"></div>
+    <div id="projectorPin" class="projector-pin hidden"></div>
+    <div class="projector-hint">請於瀏覽器網址列輸入 · 24 小時自動清除</div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    let currentState = null;
+    let pollTimer = null;
+
+    function formatSize(bytes) {
+      if (!bytes) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+      return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + ' ' + units[i];
+    }
+
+    function fileIconSvg(name) {
+      const ext = (name || '').split('.').pop().toLowerCase();
+      if (['zip', 'rar', '7z', 'exe', 'msi', 'dmg'].includes(ext)) {
+        return '<svg class="ico" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"></path></svg>';
+      }
+      if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) {
+        return '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="M21 15l-5-5L5 21"></path></svg>';
+      }
+      return '<svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"></path></svg>';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 2200);
+    }
+
+    async function api(url, method = 'GET', body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+      const resp = await fetch(url, opts);
+      const data = await resp.json();
+      if (!resp.ok || data.ok === false) {
+        throw new Error(data.error || `HTTP ${resp.status}`);
+      }
+      return data;
+    }
+
+    function render(state) {
+      currentState = state;
+
+      // Config badge
+      const badge = document.getElementById('configBadge');
+      if (state.configured && state.has_public_url) {
+        badge.className = 'status-pill ok';
+        badge.innerHTML = '<span class="dot"></span>已就緒';
+      } else if (state.configured) {
+        badge.className = 'status-pill ok';
+        badge.innerHTML = '<span class="dot"></span>直連模式';
+      } else {
+        badge.className = 'status-pill warn';
+        badge.innerHTML = '<span class="dot"></span>尚未設定';
+      }
+
+      // Leftover banner
+      const banner = document.getElementById('leftoverBanner');
+      if (state.leftover_count > 0 && state.share.status !== 'active') {
+        banner.classList.remove('hidden');
+        document.getElementById('leftoverText').textContent =
+          `偵測到上次有 ${state.leftover_count} 個未清除的雲端分享，建議立即清理。`;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Staged list
+      const listEl = document.getElementById('stagedList');
+      const clearBtn = document.getElementById('clearStagedBtn');
+      const summaryEl = document.getElementById('stagedSummary');
+      const staged = state.staged || [];
+
+      if (staged.length === 0) {
+        listEl.className = 'file-list empty';
+        listEl.innerHTML = '尚未加入檔案';
+        clearBtn.classList.add('hidden');
+        summaryEl.textContent = '0 個檔案';
+      } else {
+        listEl.className = 'file-list';
+        clearBtn.classList.remove('hidden');
+        const total = staged.reduce((acc, x) => acc + (x.size || 0), 0);
+        summaryEl.textContent = `${staged.length} 個檔案 · ${formatSize(total)}`;
+        listEl.innerHTML = '';
+        staged.forEach(item => {
+          const li = document.createElement('li');
+          li.className = 'file-row';
+
+          const left = document.createElement('div');
+          left.className = 'file-left';
+          left.innerHTML = fileIconSvg(item.name);
+
+          const name = document.createElement('span');
+          name.className = 'file-name';
+          name.textContent = item.display_name || item.name;
+          name.title = item.display_name || item.name;
+          left.appendChild(name);
+
+          const right = document.createElement('div');
+          right.className = 'file-right';
+
+          const size = document.createElement('span');
+          size.className = 'file-size';
+          size.textContent = formatSize(item.size);
+
+          const rm = document.createElement('button');
+          rm.className = 'remove-btn';
+          rm.type = 'button';
+          rm.title = '移除';
+          rm.setAttribute('aria-label', '移除');
+          rm.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg>';
+          rm.onclick = async () => {
+            const res = await api('/api/staged/remove', 'POST', { id: item.id });
+            render(res.state);
+          };
+
+          right.appendChild(size);
+          right.appendChild(rm);
+          li.appendChild(left);
+          li.appendChild(right);
+          listEl.appendChild(li);
+        });
+      }
+
+      // Share section
+      const share = state.share || {};
+      const status = share.status || 'idle';
+      const startBtn = document.getElementById('startShareBtn');
+      const stopBtn = document.getElementById('stopShareBtn');
+      const progWrap = document.getElementById('progressWrap');
+      const activeBox = document.getElementById('activeShareBox');
+      const errBox = document.getElementById('errorBox');
+
+      if (share.error) {
+        errBox.classList.remove('hidden');
+        errBox.textContent = share.error;
+      } else {
+        errBox.classList.add('hidden');
+      }
+
+      if (status === 'packing' || status === 'uploading' || status === 'stopping') {
+        startBtn.disabled = true;
+        startBtn.textContent = status === 'packing' ? '打包中...' : (status === 'stopping' ? '清除中...' : '上傳中...');
+        stopBtn.classList.remove('hidden');
+        stopBtn.textContent = status === 'stopping' ? '清除中...' : '取消';
+        stopBtn.disabled = status === 'stopping';
+        progWrap.classList.remove('hidden');
+        activeBox.classList.add('hidden');
+
+        document.getElementById('progressMsg').textContent = share.message || '處理中...';
+        document.getElementById('progressFill').style.width = (share.percent || 0) + '%';
+        document.getElementById('progressFile').textContent = share.current_file || '';
+        document.getElementById('progressStats').textContent =
+          `${share.percent || 0}%` + (share.speed_mbps ? ` · ${share.speed_mbps} MB/s` : '');
+      } else if (status === 'active') {
+        startBtn.disabled = false;
+        startBtn.textContent = '更新分享';
+        stopBtn.classList.remove('hidden');
+        stopBtn.disabled = false;
+        stopBtn.textContent = '停止並清除';
+        progWrap.classList.add('hidden');
+        activeBox.classList.remove('hidden');
+
+        const displayUrl = share.short_url || share.share_url;
+        document.getElementById('shareUrlText').textContent = displayUrl;
+        document.getElementById('modeTag').textContent =
+          share.mode === 'public_page' ? '完整教材頁' : '24H 直連';
+
+        const pinPill = document.getElementById('activePinPill');
+        if (share.pin && share.mode === 'public_page') {
+          pinPill.classList.remove('hidden');
+          pinPill.textContent = `取件碼 ${share.pin}`;
+        } else {
+          pinPill.classList.add('hidden');
+        }
+
+        const fullHint = document.getElementById('fullUrlHint');
+        const shortenBtn = document.getElementById('shortenBtn');
+        if (share.short_url) {
+          fullHint.classList.remove('hidden');
+          fullHint.textContent = `原始連結：${share.share_url}`;
+          shortenBtn.classList.add('hidden');
+        } else if (share.is_direct_short) {
+          fullHint.classList.remove('hidden');
+          fullHint.textContent = 'Worker 直連 · 無廣告過渡頁 · 24 小時自動清除';
+          shortenBtn.classList.add('hidden');
+        } else {
+          fullHint.classList.add('hidden');
+          shortenBtn.classList.remove('hidden');
+        }
+      } else {
+        startBtn.disabled = false;
+        startBtn.textContent = '開始分享';
+        stopBtn.classList.add('hidden');
+        progWrap.classList.add('hidden');
+        activeBox.classList.add('hidden');
+      }
+
+      if (status === 'packing' || status === 'uploading' || status === 'stopping') {
+        if (!pollTimer) pollTimer = setInterval(refreshState, 400);
+      } else if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    async function refreshState() {
+      try {
+        render(await api('/api/state'));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // Drag & Drop
+    const dropzone = document.getElementById('dropzone');
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropzone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropzone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+    });
+    dropzone.addEventListener('drop', async e => {
+      const files = Array.from(e.dataTransfer.files || []);
+      if (!files.length) return;
+      showToast(`正在加入 ${files.length} 個檔案...`);
+      for (const file of files) {
+        const resp = await fetch('/api/upload-dropped', {
+          method: 'POST',
+          headers: { 'X-Filename': encodeURIComponent(file.name) },
+          body: await file.arrayBuffer(),
+        });
+        const data = await resp.json();
+        if (data.ok) render(data.state);
+      }
+      showToast('已加入清單');
+    });
+
+    // Buttons
+    document.getElementById('pickFilesBtn').onclick = async () => {
+      const res = await api('/api/pick-files', 'POST', {});
+      render(res.state);
+    };
+    document.getElementById('pickFolderBtn').onclick = async () => {
+      const res = await api('/api/pick-folder', 'POST', {});
+      render(res.state);
+    };
+    document.getElementById('clearStagedBtn').onclick = async () => {
+      const res = await api('/api/staged/clear', 'POST', {});
+      render(res.state);
+    };
+    document.getElementById('startShareBtn').onclick = async () => {
+      if (!currentState?.configured) {
+        openSettings();
+        showToast('請先完成 Cloudflare R2 設定');
+        return;
+      }
+      try {
+        const res = await api('/api/share/start', 'POST', {
+          title: document.getElementById('shareTitle').value.trim() || '課堂教材下載',
+          pin: document.getElementById('sharePin').value.trim(),
+          auto_shorten: document.getElementById('autoShorten').checked,
+        });
+        render(res.state);
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+    document.getElementById('stopShareBtn').onclick = async () => {
+      const status = currentState?.share?.status;
+      if (status === 'active') {
+        if (!confirm('確定要停止分享並刪除雲端上的教材檔案嗎？學員連結將立即失效。')) return;
+      }
+      try {
+        const res = await api('/api/share/stop', 'POST', {});
+        render(res.state);
+        if (status === 'active') showToast(`已清除 ${res.deleted} 個雲端檔案`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+    document.getElementById('cleanupLeftoverBtn').onclick = async () => {
+      const btn = document.getElementById('cleanupLeftoverBtn');
+      btn.disabled = true;
+      btn.textContent = '清除中...';
+      try {
+        const res = await api('/api/sessions/cleanup', 'POST', {});
+        render(res.state);
+        showToast(`已清除 ${res.deleted} 個殘留檔案`);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '立即清除';
+      }
+    };
+
+    async function copyActiveLink() {
+      const url = currentState?.share?.short_url || currentState?.share?.share_url || '';
+      if (!url) return;
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      showToast('已複製連結');
+    }
+    document.getElementById('copyUrlBtn').onclick = copyActiveLink;
+    document.getElementById('copyIconBtn').onclick = copyActiveLink;
+
+    document.getElementById('openUrlBtn').onclick = () => {
+      const url = currentState?.share?.share_url;
+      if (url) window.open(url, '_blank');
+    };
+    document.getElementById('shortenBtn').onclick = async () => {
+      const btn = document.getElementById('shortenBtn');
+      btn.disabled = true;
+      btn.textContent = '產生中...';
+      try {
+        const res = await api('/api/share/shorten', 'POST', {});
+        render(res.state);
+        showToast('短網址已產生');
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '縮短網址';
+      }
+    };
+
+    // Projector Overlay
+    const overlay = document.getElementById('projectorOverlay');
+    document.getElementById('projectorBtn').onclick = () => {
+      const share = currentState?.share;
+      if (!share) return;
+      document.getElementById('projectorTitle').textContent = share.title || '課堂教材下載';
+      document.getElementById('projectorUrl').textContent = share.short_url || share.share_url;
+      const pinEl = document.getElementById('projectorPin');
+      if (share.pin && share.mode === 'public_page') {
+        pinEl.classList.remove('hidden');
+        pinEl.textContent = `取件碼 ${share.pin}`;
+      } else {
+        pinEl.classList.add('hidden');
+      }
+      overlay.classList.remove('hidden');
+    };
+    document.getElementById('closeProjectorBtn').onclick = () => overlay.classList.add('hidden');
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        overlay.classList.add('hidden');
+        document.getElementById('settingsModal').classList.add('hidden');
+      }
+    });
+
+    // Settings Modal
+    function getSettingsForm() {
+      return {
+        account_id: document.getElementById('cfgAccountId').value.trim(),
+        bucket: document.getElementById('cfgBucket').value.trim(),
+        access_key_id: document.getElementById('cfgAccessKey').value.trim(),
+        secret_access_key: document.getElementById('cfgSecretKey').value.trim(),
+        public_base_url: document.getElementById('cfgPublicUrl').value.trim(),
+      };
+    }
+    function switchSettingsTab(tab) {
+      document.querySelectorAll('.seg-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      ['import', 'manual', 'export'].forEach(id => {
+        document.getElementById('pane-' + id).classList.toggle('hidden', id !== tab);
+      });
+    }
+    document.querySelectorAll('.seg-tab').forEach(btn => {
+      btn.onclick = () => switchSettingsTab(btn.dataset.tab);
+    });
+
+    async function openSettings() {
+      const cfg = await api('/api/config');
+      document.getElementById('cfgAccountId').value = cfg.account_id || '';
+      document.getElementById('cfgBucket').value = cfg.bucket || '';
+      document.getElementById('cfgAccessKey').value = cfg.access_key_id || '';
+      document.getElementById('cfgSecretKey').value = cfg.secret_access_key || '';
+      document.getElementById('cfgPublicUrl').value = cfg.public_base_url || '';
+      document.getElementById('settingsMsg').textContent = '';
+      document.getElementById('setupCodeInput').value = '';
+      document.getElementById('setupCodePass').value = '';
+      document.getElementById('setupCodeMsg').textContent = '';
+      document.getElementById('exportCodePass').value = '';
+      document.getElementById('exportCodeOut').value = '';
+      document.getElementById('exportCodeOut').classList.add('hidden');
+      document.getElementById('exportCodeMsg').textContent = '';
+      // Unconfigured computer opens straight to 1-click Import; configured opens Manual
+      switchSettingsTab(currentState?.configured ? 'manual' : 'import');
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    document.getElementById('openSettingsBtn').onclick = openSettings;
+    document.getElementById('closeSettingsBtn').onclick = () => {
+      document.getElementById('settingsModal').classList.add('hidden');
+    };
+    document.getElementById('importCodeBtn').onclick = async () => {
+      const code = document.getElementById('setupCodeInput').value.trim();
+      const passphrase = document.getElementById('setupCodePass').value;
+      const msg = document.getElementById('setupCodeMsg');
+      msg.style.color = '#606c66';
+      msg.textContent = '正在解析設定碼並測試連線...';
+      try {
+        const res = await api('/api/config/import-code', 'POST', { code, passphrase });
+        const cfg = res.config || {};
+        document.getElementById('cfgAccountId').value = cfg.account_id || '';
+        document.getElementById('cfgBucket').value = cfg.bucket || '';
+        document.getElementById('cfgAccessKey').value = cfg.access_key_id || '';
+        document.getElementById('cfgSecretKey').value = cfg.secret_access_key || '';
+        document.getElementById('cfgPublicUrl').value = cfg.public_base_url || '';
+        render(res.state);
+        if (res.test_ok) {
+          msg.style.color = '#0E6135';
+          msg.textContent = '已套用設定碼並連線成功';
+          showToast('設定碼套用完成');
+        } else {
+          msg.style.color = '#7a5c14';
+          msg.textContent = '已儲存，但連線測試失敗：' + (res.test_message || '');
+        }
+      } catch (err) {
+        msg.style.color = '#a63d2e';
+        msg.textContent = err.message;
+      }
+    };
+    document.getElementById('exportCodeBtn').onclick = async () => {
+      const passphrase = document.getElementById('exportCodePass').value;
+      const out = document.getElementById('exportCodeOut');
+      const msg = document.getElementById('exportCodeMsg');
+      try {
+        const res = await api('/api/config/export-code', 'POST', { ...getSettingsForm(), passphrase });
+        out.value = res.code;
+        out.classList.remove('hidden');
+        try {
+          await navigator.clipboard.writeText(res.code);
+          showToast(res.encrypted ? '已複製加密設定碼' : '已複製設定碼');
+        } catch {
+          out.select();
+          showToast('設定碼已產生，請手動複製');
+        }
+        msg.style.color = '#0E6135';
+        msg.textContent = res.encrypted
+          ? '已複製加密設定碼（SOILSHARE1E），請另行告知密碼。'
+          : '已複製免密碼設定碼（SOILSHARE1），僅供個人使用。';
+      } catch (err) {
+        msg.style.color = '#a63d2e';
+        msg.textContent = err.message;
+      }
+    };
+    document.getElementById('testConnBtn').onclick = async () => {
+      const msg = document.getElementById('settingsMsg');
+      msg.style.color = '#606c66';
+      msg.textContent = '正在測試連線...';
+      try {
+        const res = await api('/api/test-connection', 'POST', getSettingsForm());
+        msg.style.color = '#0E6135';
+        msg.textContent = res.message;
+      } catch (err) {
+        msg.style.color = '#a63d2e';
+        msg.textContent = err.message;
+      }
+    };
+    document.getElementById('lifecycleBtn').onclick = async () => {
+      const msg = document.getElementById('settingsMsg');
+      msg.style.color = '#606c66';
+      msg.textContent = '正在套用 24 小時自動過期規則...';
+      try {
+        const res = await api('/api/setup-lifecycle', 'POST', { ...getSettingsForm(), days: 1 });
+        msg.style.color = '#0E6135';
+        msg.textContent = res.message;
+      } catch (err) {
+        msg.style.color = '#a63d2e';
+        msg.textContent = err.message;
+      }
+    };
+    document.getElementById('saveSettingsBtn').onclick = async () => {
+      const res = await api('/api/config', 'POST', getSettingsForm());
+      render(res.state);
+      document.getElementById('settingsModal').classList.add('hidden');
+      showToast('設定已儲存');
+    };
+
+    refreshState();
+  </script>
+</body>
+</html>
