@@ -216,6 +216,12 @@ class TestWorkerShortUrl(unittest.TestCase):
         self.assertEqual(url, "https://pub-12345.r2.dev/s/jjkdam/index.html")
         self.assertFalse(is_direct)
 
+    def test_latest_pointer_payload(self):
+        raw = classdrop_app._build_latest_pointer_bytes("k7m9p2", "2026/12/26 15:05")
+        data = json.loads(raw.decode("utf-8"))
+        self.assertEqual(data["session_id"], "k7m9p2")
+        self.assertEqual(data["updated_at"], "2026/12/26 15:05")
+
 
 class TestSetupCode(unittest.TestCase):
     SAMPLE_CFG = {
@@ -284,6 +290,42 @@ class TestLegacyDataMigration(unittest.TestCase):
 
             self.assertEqual((new_dir / "config.json").read_text(encoding="utf-8"), '{"bucket":"new"}')
             self.assertEqual((new_dir / "sessions.json").read_text(encoding="utf-8"), '[{"id":"s1"}]')
+
+
+class TestLifecycleMonitor(unittest.TestCase):
+    def test_window_close_and_refresh_heartbeat(self):
+        mon = classdrop_app._LifecycleMonitor()
+        # Never shuts down before first client connects
+        self.assertFalse(mon.should_shutdown(idle_timeout=1.0, now=mon.last_heartbeat + 999))
+
+        mon.mark_heartbeat()
+        self.assertFalse(mon.should_shutdown(idle_timeout=180.0, now=mon.last_heartbeat + 5))
+
+        # Simulated F5 refresh: close beacon followed quickly by heartbeat cancels shutdown
+        mon.mark_window_close(grace_seconds=3.0)
+        self.assertFalse(mon.should_shutdown(idle_timeout=180.0, now=mon.last_heartbeat + 1.0))
+        mon.mark_heartbeat()
+        self.assertFalse(mon.should_shutdown(idle_timeout=180.0, now=mon.last_heartbeat + 10.0))
+
+        # Actual window close: shuts down once grace period expires
+        mon.mark_window_close(grace_seconds=3.0)
+        self.assertTrue(mon.should_shutdown(idle_timeout=180.0, now=mon.last_heartbeat + 3.1))
+
+    def test_heartbeat_endpoints(self):
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), classdrop_app.RequestHandler)
+        port = server.server_address[1]
+        t = threading.Thread(target=server.serve_forever, daemon=True)
+        t.start()
+        try:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            for ep in ("/api/heartbeat", "/api/window-close"):
+                req = urllib.request.Request(f"http://127.0.0.1:{port}{ep}", data=b"{}", method="POST")
+                with opener.open(req) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertTrue(json.loads(resp.read().decode("utf-8"))["ok"])
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":

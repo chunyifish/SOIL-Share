@@ -1,7 +1,7 @@
 # PROGRESS.md — 專案進度紀錄
 
 - **更新日期**：2026-12-26
-- **目前狀態**：**SOIL Share** 已完成 Google Stitch **極簡風**改版（含 **3 分頁精簡設定彈窗**，各分頁高度 307–435px 免捲動）、`%LOCALAPPDATA%\SOILShare\` 自動遷移、免密碼／加密設定碼，並已重打包且驗證最新 [outputs/SOIL-Share-Portable.exe](outputs/SOIL-Share-Portable.exe)（12.7 MB）。
+- **目前狀態**：**SOIL Share** 已完成 Worker **固定入口 `/` 自動跳轉**部署（`4297d03e`）與新版 [outputs/SOIL-Share-Portable.exe](outputs/SOIL-Share-Portable.exe)（12.7 MB）打包驗證，單元測試 21/21 通過；等待實測一次「開始分享 → 訪問根網址自動跳轉 → 停止清除」並確認是否發布 GitHub `v1.0.1`。
 
 ## 已完成
 - 盤點根目錄與 `ui/` 既有檔案：`app.py`、`r2_client.py`、`student_page.py`、`ui/index.html`、`test_classdrop.py`、`ClassDropR2.pyw`、`啟動課堂快傳.bat`、`README.md`。
@@ -36,7 +36,11 @@
 - 執行 `python -m unittest test_classdrop.py -v`：**18/18 通過**（0.813s）。
 - 精簡緊湊化設定彈窗（`ui/index.html`）：寬度調至 `600px`、`Account ID` 與「儲存桶名稱」改為並排，縮短提示文案並收斂間距；Playwright 實測 `1080×720` 下「▸ 產生設定碼」**收合（560px）與展開（663px）皆免捲動**。
 - 將本機資料目錄由 `%LOCALAPPDATA%\ClassDropR2\` 改為 **`%LOCALAPPDATA%\SOILShare\`**（[app.py](app.py)），並內建單次自動遷移機制（`_migrate_legacy_data`：若新目錄尚無 `config.json` / `sessions.json` 會自動從舊目錄複製，絕不覆蓋新檔）；同步優化設定碼密碼欄提示為選填，更新 `README.md`、`AGENTS.md` 與單元測試。
-- 已關閉背景執行中的舊版 `SOIL-Share-Portable.exe`，將設定彈窗重構為極簡 **3 分頁切換**（`快速匯入` 332px、`手動設定` 435px、`產生設定碼` 307px；新電腦預設開啟「快速匯入」、已設定電腦預設開啟「手動設定」），匯出欄位改為單行不膨脹的輸入框，徹底消除捲軸；Playwright 三分頁截圖與 **`test_classdrop.py` 18/18 通過**（0.796s），並重打包驗證最新 **`outputs/SOIL-Share-Portable.exe`（12.7 MB）**。
+- 排查發現 6 個殘留背景程序（4 個舊版 `ClassDropR2.pyw` 的 `pythonw.exe` + 2 個 `SOIL-Share-Portable.exe`），原因為關閉 Edge/Chrome App 視窗時不會自動終止本機 HTTP 伺服器；已全數清除。
+- 新增視窗生命週期自動收尾機制（`app.py` 的 `_LifecycleMonitor` watchdog + `/api/heartbeat` + `/api/window-close`，搭配 `ui/index.html` 的心跳與 `pagehide sendBeacon`；關視窗約 3 秒自動結束，F5 重整不會誤關，`--no-browser` 模式不受影響）。
+- 同步完成主版面閒置／進行中對稱優化（`1020×660` 預設視窗、頂部對齊、雙欄像素切齊、右側 `.panel-card`、巢狀 `#f6f8f7` 分享中區塊、0 檔時柔和停用「開始分享」）。
+- 執行 `python -m unittest test_classdrop.py -v`：**20/20 通過**（1.327s）；重打包 **`outputs/SOIL-Share-Portable.exe`（12.7 MB）** 並通過煙霧測試。
+- 實作 **Worker 固定入口自動跳轉**（[worker/index.js](worker/index.js)、[app.py](app.py)、[ui/index.html](ui/index.html)）：開始／更新分享時寫入 `s/latest.json`，停止並清除時一併刪除；訪問根路徑 `/` 即時 `302`（`no-store`）跳轉至目前場次，無進行中分享時顯示極簡中文狀態頁；老師端與投影大字模式改以固定入口為主顯示（底下小字保留 `/<代碼>` 直連連結）。已重新部署至 Cloudflare（版本 `4297d03e`），驗證 `/health` 與 `/` 狀態頁正常，**`test_classdrop.py` 21/21 通過**（1.296s），並重打包驗證最新 **`outputs/SOIL-Share-Portable.exe`**。
 
 ## 進行中
 - 無進行中的程式碼修改任務。

@@ -147,6 +147,14 @@ def _build_public_share_url(client: R2Client, session_id: str, index_key: str) -
     return f"{base}/{session_id}", True
 
 
+def _build_latest_pointer_bytes(session_id: str, updated_at: str) -> bytes:
+    """Payload written to s/latest.json so Worker root URL redirects to active session."""
+    return json.dumps(
+        {"session_id": session_id, "updated_at": updated_at},
+        ensure_ascii=False,
+    ).encode("utf-8")
+
+
 def _shorten_url(long_url: str, opener: Any = None) -> str:
     """Shorten a URL using is.gd (no interstitial preview) with TinyURL fallback."""
     parsed = urllib.parse.urlparse(long_url)
@@ -188,6 +196,7 @@ class AppState:
             "mode": "",  # public_page | presigned
             "share_url": "",
             "short_url": "",
+            "root_url": "",
             "is_direct_short": False,
             "message": "",
             "error": "",
@@ -503,6 +512,13 @@ class AppState:
                     cache_control="no-store",
                 )
                 share_url, is_direct_short = _build_public_share_url(client, session_id, index_key)
+                if is_direct_short:
+                    client.put_bytes(
+                        key="s/latest.json",
+                        data=_build_latest_pointer_bytes(session_id, created_at),
+                        content_type="application/json; charset=utf-8",
+                        cache_control="no-store",
+                    )
                 mode = "public_page"
             else:
                 target_key, _, target_dl_name, _ = upload_tasks[0]
@@ -534,6 +550,7 @@ class AppState:
                         "mode": mode,
                         "share_url": share_url,
                         "short_url": short_url,
+                        "root_url": client.public_base_url.rstrip("/") if is_direct_short else "",
                         "is_direct_short": is_direct_short,
                         "percent": 100.0,
                         "uploaded_bytes": total_upload_bytes,
@@ -574,6 +591,7 @@ class AppState:
                 self.cancel_flag = True
                 return 0
             prefix = self.share.get("prefix", "")
+            was_direct_short = bool(self.share.get("is_direct_short"))
             if not prefix:
                 self.share["status"] = "idle"
                 return 0
@@ -582,6 +600,11 @@ class AppState:
             client = self.get_r2_client()
 
         deleted = client.delete_prefix(prefix)
+        try:
+            if was_direct_short:
+                client.delete_prefix("s/latest.json")
+        except Exception:
+            pass
         tracked = [s for s in load_tracked_sessions() if s.get("prefix") != prefix]
         save_tracked_sessions(tracked)
 
@@ -593,6 +616,7 @@ class AppState:
                     "prefix": "",
                     "share_url": "",
                     "short_url": "",
+                    "root_url": "",
                     "is_direct_short": False,
                     "message": f"已停止分享並清除 {deleted} 個雲端檔案。",
                     "error": "",
@@ -850,6 +874,20 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
                 self._send_json({"ok": True, "short_url": short, "state": STATE.snapshot()})
                 return
 
+            if path == "/api/heartbeat":
+                LIFECYCLE.mark_heartbeat()
+                self._send_json({"ok": True})
+                return
+
+            if path == "/api/window-close":
+                # Drain optional beacon body cleanly
+                length = int(self.headers.get("Content-Length", "0") or "0")
+                if length > 0:
+                    self.rfile.read(length)
+                LIFECYCLE.mark_window_close(grace_seconds=3.0)
+                self._send_json({"ok": True})
+                return
+
             if path == "/api/sessions/cleanup":
                 deleted = STATE.cleanup_leftover_sessions()
                 self._send_json({"ok": True, "deleted": deleted, "state": STATE.snapshot()})
@@ -862,6 +900,41 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
             self._send_json({"ok": False, "error": str(exc)}, 400)
         except Exception as exc:
             self._send_json({"ok": False, "error": f"系統錯誤：{exc}"}, 500)
+
+
+class _LifecycleMonitor:
+    """Tracks desktop UI window heartbeats so backend exits cleanly when window closes."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.saw_client = False
+        self.last_heartbeat = time.monotonic()
+        self.close_deadline: Optional[float] = None
+
+    def mark_heartbeat(self) -> None:
+        with self.lock:
+            self.saw_client = True
+            self.last_heartbeat = time.monotonic()
+            self.close_deadline = None
+
+    def mark_window_close(self, grace_seconds: float = 3.0) -> None:
+        with self.lock:
+            if self.saw_client:
+                self.close_deadline = time.monotonic() + grace_seconds
+
+    def should_shutdown(self, idle_timeout: float = 180.0, now: Optional[float] = None) -> bool:
+        ts = time.monotonic() if now is None else now
+        with self.lock:
+            if not self.saw_client:
+                return False
+            if self.close_deadline is not None and ts >= self.close_deadline:
+                return True
+            if (ts - self.last_heartbeat) >= idle_timeout:
+                return True
+            return False
+
+
+LIFECYCLE = _LifecycleMonitor()
 
 
 def _find_free_port(preferred: int = 18765) -> int:
@@ -887,7 +960,7 @@ def _launch_desktop_window(url: str) -> None:
         if os.path.exists(exe):
             try:
                 subprocess.Popen(
-                    [exe, f"--app={url}", "--window-size=1080,780"],
+                    [exe, f"--app={url}", "--window-size=1020,660"],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                 )
@@ -914,6 +987,17 @@ def main() -> None:
 
     if not args.no_browser:
         threading.Timer(0.4, _launch_desktop_window, args=(url,)).start()
+
+        def _watchdog() -> None:
+            while True:
+                time.sleep(1.0)
+                with STATE.lock:
+                    busy = STATE.share.get("status") in ("packing", "uploading", "stopping")
+                if not busy and LIFECYCLE.should_shutdown():
+                    server.shutdown()
+                    return
+
+        threading.Thread(target=_watchdog, daemon=True).start()
 
     try:
         server.serve_forever()

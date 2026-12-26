@@ -6,7 +6,9 @@
  *   R2 bucket:     soil-share-files
  *
  * Routes:
- *   GET /                 -> health text
+ *   GET /                 -> 302 redirect (no-store) to active session from s/latest.json,
+ *                            or calm Chinese idle page if no active share exists
+ *   GET /health           -> health text
  *   GET /<id>             -> 302 redirect to /<id>/ (so relative links resolve cleanly)
  *   GET /<id>/            -> R2 object s/<id>/index.html
  *   GET /<id>/<rest...>   -> R2 object s/<id>/<rest...>
@@ -14,49 +16,86 @@
  */
 
 const SESSION_ID_RE = /^[a-z0-9_-]{4,16}$/i;
+const LATEST_KEY = "s/latest.json";
 
-function notFoundResponse() {
+function statusPageResponse(status, title, heading, message) {
   const html = `<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>連結已結束 — SOIL Share</title>
+  <title>${title} — SOIL Share</title>
   <style>
     body {
       margin: 0;
       min-height: 100vh;
       display: grid;
       place-items: center;
-      background: #f5f9f7;
-      color: #15382f;
+      background: #f6f8f7;
+      color: #1c2420;
       font-family: "Noto Sans TC", "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif;
       padding: 24px;
     }
     .card {
       max-width: 440px;
       background: #fff;
-      border: 1px solid #d6e2db;
+      border: 1px solid #e2e6e2;
       border-radius: 14px;
-      padding: 28px 32px;
+      padding: 32px 36px;
       text-align: center;
-      box-shadow: 0 2px 8px rgba(28, 67, 50, 0.06);
     }
-    h1 { margin: 0 0 10px; font-size: 20px; color: #0E6135; }
-    p { margin: 0; font-size: 14px; color: #50635b; line-height: 1.6; }
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #0E6135;
+      margin-bottom: 10px;
+    }
+    .tag span { color: #4A3F35; font-weight: 400; }
+    h1 { margin: 0 0 10px; font-size: 19px; font-weight: 600; color: #111815; }
+    p { margin: 0; font-size: 13.5px; color: #606c66; line-height: 1.65; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>此分享連結已停止或已過期</h1>
-    <p>老師可能已結束本次課堂分享，或檔案已超過 24 小時自動清除。<br />如需教材請向授課老師索取新連結。</p>
+    <div class="tag">SOIL <span>Share</span></div>
+    <h1>${heading}</h1>
+    <p>${message}</p>
   </div>
 </body>
 </html>`;
   return new Response(html, {
-    status: 404,
+    status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+function notFoundResponse() {
+  return statusPageResponse(
+    404,
+    "連結已結束",
+    "此分享連結已停止或已過期",
+    "老師可能已結束本次課堂分享，或檔案已超過 24 小時自動清除。<br />如需教材請向授課老師索取新連結。"
+  );
+}
+
+function noActiveShareResponse() {
+  return statusPageResponse(
+    200,
+    "目前無進行中分享",
+    "目前沒有進行中的課堂分享",
+    "請等待老師開始分享教材後，重新整理此頁面即可自動進入。"
+  );
+}
+
+function redirectNoStore(targetUrl) {
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: targetUrl,
       "Cache-Control": "no-store",
     },
   });
@@ -74,8 +113,12 @@ function resolveKey(pathname) {
     return { error: 400 };
   }
 
-  if (decoded === "/" || decoded === "/health") {
+  if (decoded === "/health") {
     return { health: true };
+  }
+
+  if (decoded === "/") {
+    return { root: true };
   }
 
   if (decoded === "/favicon.ico") {
@@ -134,8 +177,25 @@ export default {
       });
     }
 
+    if (resolved.root) {
+      const latestObj = await env.BUCKET.get(LATEST_KEY);
+      if (!latestObj) {
+        return noActiveShareResponse();
+      }
+      try {
+        const data = await latestObj.json();
+        const sid = typeof data?.session_id === "string" ? data.session_id.trim() : "";
+        if (sid && SESSION_ID_RE.test(sid)) {
+          return redirectNoStore(new URL(`/${sid}/${url.search}`, url.origin).toString());
+        }
+      } catch {
+        // Fall through to idle page if pointer is malformed
+      }
+      return noActiveShareResponse();
+    }
+
     if (resolved.redirect) {
-      return Response.redirect(new URL(resolved.redirect + url.search, url.origin).toString(), 302);
+      return redirectNoStore(new URL(resolved.redirect + url.search, url.origin).toString());
     }
 
     if (resolved.error) {
@@ -143,6 +203,11 @@ export default {
     }
 
     const key = resolved.key;
+    // Never expose the internal latest pointer directly
+    if (key === LATEST_KEY) {
+      return notFoundResponse();
+    }
+
     const isDynamic = key.endsWith(".html") || key.endsWith(".json");
     const hasRange = !isDynamic && request.headers.has("range");
 

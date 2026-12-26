@@ -7,7 +7,8 @@
 - [x] 完成 Cloudflare R2 SigV4 客戶端實作（`r2_client.py`：串流上傳、批次刪除、預簽章網址、生命週期規則）
 - [x] 完成學員端下載頁與 `manifest.json` 產生器（`student_page.py`，含選填取件碼雜湊路徑保護）
 - [x] 完成老師端操作介面與投影大字模式（`ui/index.html`）
-- [x] 建立基礎自動化測試 `test_classdrop.py`，並已驗證通過（17/17 OK，含設定碼加密、短網址與 Worker 直連測試）
+- [x] 建立基礎自動化測試 `test_classdrop.py`，並已驗證通過（21/21 OK，含設定碼加密、舊目錄遷移、視窗關閉心跳機制、短網址、Worker 直連與 `latest.json` 指標測試）
+- [x] **新增 Worker 固定入口自動跳轉**：更新並重新部署 `soil-share` Worker（版本 `4297d03e`），訪問根路徑 `/` 即時 `302`（`no-store`）跳轉至目前進行中場次，停止後顯示極簡中文「目前沒有進行中的課堂分享」頁
 - [x] 完成 Codex 專案初始化文件（`AGENTS.md`、`TODO.md`、`PROGRESS.md`）與 `README.md` 索引補齊
 - [x] 完成產品顯示名稱更名為 **SOIL Share**（更新 `app.py`、`ui/index.html`、`student_page.py`、`test_classdrop.py` 與專案文件；保留內部識別與設定目錄以維持相容）
 - [x] 延續 **SOIL** 系列品牌視覺識別（新增 `ui/soil-share-icon.svg` 與 `ui/soil-share-logo.svg`，統一老師端與學員端為 `#0E6135` / `#7CB33B` / `#4A3F35` / `#f5f9f7` 森林綠草葉風格，並更新投影模式與 Favicon）
@@ -31,5 +32,6 @@
 - [x] **打包免安裝單檔 `.exe`**：產生 `assets/soil-share.ico` 並以 PyInstaller 打包 `outputs/SOIL-Share-Portable.exe`（12.7 MB，不含任何金鑰），已完成本機 HTTP / SVG / API 煙霧測試通過
 - [x] **將本機設定目錄統一為 `%LOCALAPPDATA%\SOILShare\`**：更新 `app.py` 支援單次自動複製遷移舊路徑 `ClassDropR2\`（不覆蓋既有新檔），並優化設定碼密碼提示為選填
 - [x] **使用 Google Stitch 重新設計極簡風 UI**：建立 Stitch 設計系統 `SOIL Share Minimal Botanical`（`#0E6135` / `#7CB33B` / `#4A3F35` / `#f6f8f7`），改寫老師端（`ui/index.html`、投影模式、設定彈窗）與學員端（`student_page.py`）為零 CDN、極細分隔線、單線條 SVG 圖示的極簡風格並重打包 `.exe`
-- [ ] **實機雙擊測試新版 `SOIL-Share-Portable.exe`**：在實際桌面環境雙擊確認無黑框啟動、系統圖示、設定碼匯出／匯入、極簡版介面與檔案上傳下載表現（亦可於他台電腦測試）
+- [x] **修復關閉視窗後背景程序殘留問題**：新增前端 `heartbeat` + `pagehide sendBeacon` 與後端 `_LifecycleMonitor` watchdog（關閉視窗約 3 秒自動結束，F5 重整不會誤關），並清除先前殘留的 6 個背景程序
+- [x] **優化主版面閒置／進行中視覺對稱**：改為頂部對齊、雙欄像素切齊、右側極簡白底卡片、0 檔時柔和停用「開始分享」並隱藏冗餘文字，預設視窗調為 `1020×660`
 - [ ] 確認是否需要針對老師端撰寫圖文操作說明或教學簡報（若有來源資料再建立 `materials/` 目錄）

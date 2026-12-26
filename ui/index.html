@@ -54,9 +54,9 @@
       backdrop-filter: blur(8px);
     }
     .topbar-inner {
-      max-width: 1020px;
+      max-width: 980px;
       margin: 0 auto;
-      padding: 18px 28px;
+      padding: 16px 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -212,12 +212,12 @@
     .main {
       flex: 1;
       width: 100%;
-      max-width: 1020px;
+      max-width: 980px;
       margin: 0 auto;
-      padding: 28px 28px 24px;
+      padding: 36px 28px 24px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       gap: 20px;
     }
     .banner {
@@ -234,9 +234,15 @@
     }
     .workspace {
       display: grid;
-      grid-template-columns: 1.05fr 1fr;
-      gap: 48px;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 32px;
       align-items: start;
+    }
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 24px 26px;
     }
     @media (max-width: 820px) {
       .workspace { grid-template-columns: 1fr; gap: 36px; }
@@ -280,33 +286,55 @@
 
     /* Dropzone */
     .dropzone {
-      border: 1px dashed #cfd5cf;
-      border-radius: 12px;
+      border: 1.5px dashed #cdd4ce;
+      border-radius: 14px;
       background: var(--surface);
-      padding: 36px 24px;
+      padding: 28px 24px;
       text-align: center;
-      transition: border-color 0.16s ease, background 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.16s ease, background 0.16s ease, min-height 0.18s ease, padding 0.18s ease;
+    }
+    .dropzone.is-empty {
+      min-height: 268px;
+      padding: 36px 28px;
     }
     .dropzone.dragover {
       border-color: var(--primary);
-      background: #f2f7f3;
+      background: #f1f6f2;
     }
     .drop-icon {
-      width: 40px;
-      height: 40px;
+      width: 48px;
+      height: 48px;
       border-radius: 999px;
-      background: var(--bg);
+      background: var(--primary-soft);
       color: var(--primary);
-      margin: 0 auto 14px;
+      margin: 0 auto 16px;
       display: grid;
       place-items: center;
     }
-    .drop-icon svg { width: 18px; height: 18px; }
+    .drop-icon svg { width: 20px; height: 20px; }
     .dropzone-title {
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 500;
-      color: var(--text);
-      margin-bottom: 16px;
+      color: var(--text-strong);
+      margin-bottom: 6px;
+    }
+    .dropzone-sub {
+      font-size: 12px;
+      color: var(--faint);
+      margin-bottom: 20px;
+    }
+    .dropzone.has-files .drop-icon { width: 38px; height: 38px; margin-bottom: 10px; }
+    .dropzone.has-files .dropzone-sub { display: none; }
+    .dropzone.has-files .dropzone-title { font-size: 13.5px; margin-bottom: 12px; }
+    .start-hint {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--faint);
+      text-align: center;
     }
     .dropzone-btns {
       display: flex;
@@ -479,14 +507,14 @@
 
     /* Active Share Card */
     .share-box {
-      margin-top: 24px;
-      background: var(--surface);
+      margin-top: 22px;
+      background: var(--bg);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 20px;
+      border-radius: 10px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
     }
     .share-status {
       display: flex;
@@ -532,7 +560,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: var(--bg);
+      background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 8px;
       padding: 10px 12px;
@@ -591,9 +619,10 @@
       width: 100%;
     }
     .footer-inner {
-      max-width: 1020px;
+      max-width: 980px;
       margin: 0 auto;
-      padding: 16px 28px 20px;
+      padding: 14px 28px 18px;
+      border-top: 1px solid var(--line);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -849,7 +878,7 @@
           </div>
         </div>
 
-        <div id="dropzone" class="dropzone">
+        <div id="dropzone" class="dropzone is-empty">
           <div class="drop-icon" aria-hidden="true">
             <svg class="ico" viewBox="0 0 24 24">
               <path d="M12 19V5"></path>
@@ -857,13 +886,14 @@
             </svg>
           </div>
           <div class="dropzone-title">拖曳檔案或資料夾至此</div>
+          <div class="dropzone-sub">支援多檔自動打包 ZIP · 單檔高速直傳</div>
           <div class="dropzone-btns">
             <button id="pickFilesBtn" class="btn btn-pill" type="button">選擇檔案</button>
             <button id="pickFolderBtn" class="btn btn-pill" type="button">選擇資料夾</button>
           </div>
         </div>
 
-        <ul id="stagedList" class="file-list empty">尚未加入檔案</ul>
+        <ul id="stagedList" class="file-list hidden"></ul>
       </section>
 
       <!-- Right: Share Control & Live Link -->
@@ -872,6 +902,7 @@
           <h2 class="sec-title">分享設定</h2>
         </div>
 
+        <div class="panel-card">
         <div class="form-stack">
           <div class="field">
             <label for="shareTitle">頁面標題</label>
@@ -894,6 +925,7 @@
           <button id="startShareBtn" class="btn btn-primary" type="button">開始分享</button>
           <button id="stopShareBtn" class="btn btn-stop hidden" type="button">停止並清除</button>
         </div>
+        <div id="startHint" class="start-hint">加入檔案後即可開始分享</div>
 
         <div id="errorBox" class="error-box hidden"></div>
 
@@ -934,6 +966,7 @@
           </div>
 
           <div id="fullUrlHint" class="share-footnote hidden"></div>
+        </div>
         </div>
       </section>
     </div>
@@ -1122,12 +1155,15 @@
       const summaryEl = document.getElementById('stagedSummary');
       const staged = state.staged || [];
 
+      const dzEl = document.getElementById('dropzone');
       if (staged.length === 0) {
-        listEl.className = 'file-list empty';
-        listEl.innerHTML = '尚未加入檔案';
+        dzEl.className = 'dropzone is-empty';
+        listEl.className = 'file-list hidden';
+        listEl.innerHTML = '';
         clearBtn.classList.add('hidden');
         summaryEl.textContent = '0 個檔案';
       } else {
+        dzEl.className = 'dropzone has-files';
         listEl.className = 'file-list';
         clearBtn.classList.remove('hidden');
         const total = staged.reduce((acc, x) => acc + (x.size || 0), 0);
@@ -1189,7 +1225,9 @@
         errBox.classList.add('hidden');
       }
 
+      const startHint = document.getElementById('startHint');
       if (status === 'packing' || status === 'uploading' || status === 'stopping') {
+        startHint.classList.add('hidden');
         startBtn.disabled = true;
         startBtn.textContent = status === 'packing' ? '打包中...' : (status === 'stopping' ? '清除中...' : '上傳中...');
         stopBtn.classList.remove('hidden');
@@ -1204,7 +1242,8 @@
         document.getElementById('progressStats').textContent =
           `${share.percent || 0}%` + (share.speed_mbps ? ` · ${share.speed_mbps} MB/s` : '');
       } else if (status === 'active') {
-        startBtn.disabled = false;
+        startHint.classList.add('hidden');
+        startBtn.disabled = staged.length === 0;
         startBtn.textContent = '更新分享';
         stopBtn.classList.remove('hidden');
         stopBtn.disabled = false;
@@ -1212,7 +1251,7 @@
         progWrap.classList.add('hidden');
         activeBox.classList.remove('hidden');
 
-        const displayUrl = share.short_url || share.share_url;
+        const displayUrl = share.root_url || share.short_url || share.share_url;
         document.getElementById('shareUrlText').textContent = displayUrl;
         document.getElementById('modeTag').textContent =
           share.mode === 'public_page' ? '完整教材頁' : '24H 直連';
@@ -1227,7 +1266,11 @@
 
         const fullHint = document.getElementById('fullUrlHint');
         const shortenBtn = document.getElementById('shortenBtn');
-        if (share.short_url) {
+        if (share.root_url) {
+          fullHint.classList.remove('hidden');
+          fullHint.textContent = `固定入口自動跳轉至此場次：${share.share_url}`;
+          shortenBtn.classList.add('hidden');
+        } else if (share.short_url) {
           fullHint.classList.remove('hidden');
           fullHint.textContent = `原始連結：${share.share_url}`;
           shortenBtn.classList.add('hidden');
@@ -1240,8 +1283,10 @@
           shortenBtn.classList.remove('hidden');
         }
       } else {
-        startBtn.disabled = false;
+        const needFiles = state.configured && staged.length === 0;
+        startBtn.disabled = needFiles;
         startBtn.textContent = '開始分享';
+        startHint.classList.toggle('hidden', !needFiles);
         stopBtn.classList.add('hidden');
         progWrap.classList.add('hidden');
         activeBox.classList.add('hidden');
@@ -1353,7 +1398,7 @@
     };
 
     async function copyActiveLink() {
-      const url = currentState?.share?.short_url || currentState?.share?.share_url || '';
+      const url = currentState?.share?.root_url || currentState?.share?.short_url || currentState?.share?.share_url || '';
       if (!url) return;
       try {
         await navigator.clipboard.writeText(url);
@@ -1396,7 +1441,7 @@
       const share = currentState?.share;
       if (!share) return;
       document.getElementById('projectorTitle').textContent = share.title || '課堂教材下載';
-      document.getElementById('projectorUrl').textContent = share.short_url || share.share_url;
+      document.getElementById('projectorUrl').textContent = share.root_url || share.short_url || share.share_url;
       const pinEl = document.getElementById('projectorPin');
       if (share.pin && share.mode === 'public_page') {
         pinEl.classList.remove('hidden');
@@ -1544,6 +1589,18 @@
       document.getElementById('settingsModal').classList.add('hidden');
       showToast('設定已儲存');
     };
+
+    // Window heartbeat so backend exits cleanly shortly after the app window closes
+    function sendHeartbeat() {
+      fetch('/api/heartbeat', { method: 'POST', keepalive: true }).catch(() => {});
+    }
+    sendHeartbeat();
+    setInterval(sendHeartbeat, 2500);
+    window.addEventListener('pagehide', () => {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/window-close', '{}');
+      }
+    });
 
     refreshState();
   </script>

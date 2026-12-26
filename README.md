@@ -57,7 +57,7 @@
 - `ui/`：老師端介面與品牌資源資料夾，內含 `ui/index.html`（操作介面與投影大字模式）、`ui/soil-share-logo.svg`、`ui/soil-share-icon.svg`（延續 SOIL 系列 `#0E6135` / `#7CB33B` / `#4A3F35` 視覺識別）
 - `assets/`：應用程式圖示資源（`soil-share.ico`、`soil-share-icon-256.png`）
 - `outputs/`：打包交付物（`SOIL-Share-Portable.exe`，不含任何個人金鑰或設定檔）
-- `worker/`：輕量 Cloudflare Worker（`worker/index.js`），直接綁定 R2 儲存桶 `BUCKET` 提供零廣告短網址（`/<代碼>`）、大檔 `Range` 串流與中文已結束頁面
+- `worker/`：輕量 Cloudflare Worker（`worker/index.js`），直接綁定 R2 儲存桶 `BUCKET` 提供固定入口自動跳轉（`/` → `s/latest.json` 目前場次）、零廣告短網址（`/<代碼>`）、大檔 `Range` 串流、健康檢查 `/health` 與極簡中文狀態頁
 - `test_classdrop.py`：自動化單元測試（SigV4 網址與編碼、學員端頁面、設定碼加密／驗證、短網址優先／備援與 Worker 直連短網址、本機伺服器 API）
 - `啟動課堂快傳.bat` / `ClassDropR2.pyw`：Windows 無黑框快速啟動捷徑
 - `AGENTS.md` / `TODO.md` / `PROGRESS.md`：專案工作規範、待辦事項與進度紀錄
