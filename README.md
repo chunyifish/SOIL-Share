@@ -17,6 +17,10 @@
 
 > 更多設定流程（3 分頁設定視窗、取件碼輸入頁、Worker 閒置狀態頁）請見 [完整圖解使用說明書](docs/USER-GUIDE.md)。
 
+## 系統架構
+
+![SOIL Share 課堂雲端快傳系統架構](docs/architecture.png)
+
 ## 特色功能
 - **零外部套件依賴**：僅使用 Python 3 標準函式庫，免 `pip install`，雙擊即可開啟獨立桌面視窗。
 - **專為電腦學員設計**：
