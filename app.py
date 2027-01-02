@@ -27,6 +27,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Optional
 
+from qr_code import QRError, render_qr_svg
 from r2_client import R2Client, R2Error
 from setup_code import SetupCodeError, decode_setup_code, encode_setup_code
 from student_page import build_manifest, build_student_index_html, compute_pin_token
@@ -736,6 +737,36 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
         if path == "/api/config":
             with STATE.lock:
                 self._send_json(dict(STATE.config))
+            return
+
+        if path == "/api/qr.svg":
+            qs = urllib.parse.parse_qs(parsed.query)
+            text = (qs.get("data") or [""])[0].strip()
+            if not text:
+                with STATE.lock:
+                    share = STATE.share
+                    text = (
+                        share.get("root_url")
+                        or share.get("short_url")
+                        or share.get("share_url")
+                        or ""
+                    )
+            if not text:
+                self._send_json({"ok": False, "error": "目前沒有可產生 QR Code 的分享連結"}, 400)
+                return
+            try:
+                svg_bytes = render_qr_svg(text).encode("utf-8")
+            except QRError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, 400)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+            self.send_header("Content-Length", str(len(svg_bytes)))
+            self.send_header("Cache-Control", "no-store")
+            if (qs.get("download") or [""])[0] == "1":
+                self.send_header("Content-Disposition", 'attachment; filename="soil-share-qr.svg"')
+            self.end_headers()
+            self.wfile.write(svg_bytes)
             return
 
         self._send_json({"error": "Not found"}, 404)

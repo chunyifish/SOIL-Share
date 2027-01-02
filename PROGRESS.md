@@ -1,63 +1,95 @@
 # PROGRESS.md — 專案進度紀錄
 
-- **更新日期**：2026-12-26
-- **目前狀態**：**SOIL Share** `v1.0.1` 已上線 GitHub；已完成圖解使用說明書 [docs/USER-GUIDE.md](docs/USER-GUIDE.md) 與 9 張去識別化實際軟體截圖（`docs/screenshots/`），並同步升級 `README.md`（待確認是否推送文件更新至 GitHub）。
+- **更新日期**：2027-01-02
+- **目前狀態**：**SOIL Share** 已新增**離線純 SVG QR Code** 功能（老師端分享中卡片＋全螢幕投影大字模式＋一鍵下載 `.svg`），維持零外部套件依賴；單元測試 **23/23 通過**；已重新打包 `outputs/SOIL-Share-Portable.exe`（12.7 MB）並同步至桌面 `AI Tools\SOIL Share\`。Cloudflare `soil-share` Worker 維持版本 `4297d03e`。尚待手機實機掃描 QR Code 與 v1.0.1 端對端驗收確認。
 
-## 已完成
-- 盤點根目錄與 `ui/` 既有檔案：`app.py`、`r2_client.py`、`student_page.py`、`ui/index.html`、`test_classdrop.py`、`ClassDropR2.pyw`、`啟動課堂快傳.bat`、`README.md`。
-- 執行 `python -m unittest test_classdrop.py -v` 查核現況：**7/7 測試通過**（耗時 0.549s）。
-  - 涵蓋：R2 URI 編碼與 `Content-Disposition` 中文檔名處理、預簽章網址與公開網址格式、取件碼 token 雜湊一致性、學員端 HTML 與 `manifest.json` 產生、本機伺服器首頁／`/api/state`／拖放上傳 `/api/upload-dropped`／移除項目 `/api/staged/remove`。
-- 檢查原始碼未發現未處理的 `TODO`/`FIXME`/`XXX`/`HACK` 標記。
-- 補齊 Codex 專案追蹤文件：`AGENTS.md`、`TODO.md`、`PROGRESS.md`，並更新 `README.md` 補充 `test_classdrop.py`、命令列參數、本機資料路徑與專案管理文件說明。
-- 將對外顯示名稱由 `ClassDrop R2` 更名為 **`SOIL Share`**：更新 `app.py`（說明、啟動訊息、暫存前綴、`User-Agent`）、`ui/index.html`（頁面標題、品牌標題、儲存桶範例）、`student_page.py`（頁面標題）、`test_classdrop.py` 與各份說明文件；重新執行 `python -m unittest test_classdrop.py -v` 確認 7/7 通過。
-- 參照同系列專案（`SOIL Wall`、`SOIL Sign`、`SOIL Meet`、`SOIL Class`）完成品牌視覺延續：
-  - 新增 [ui/soil-share-icon.svg](ui/soil-share-icon.svg) 與 [ui/soil-share-logo.svg](ui/soil-share-logo.svg)（沿用 SOIL 雙色葉芽標誌 `#0E6135` / `#7CB33B`，右側搭配上傳分享箭頭與底座圖形，字標延用 `SOIL` 襯線向量路徑與 `#4A3F35` `Share` 字樣）。
-  - `app.py` 新增 `/soil-share-icon.svg` 與 `/soil-share-logo.svg` 靜態 SVG 路由。
-  - `ui/index.html` 全面改為 SOIL 淺色森林綠系（`#f5f9f7`、`#0E6135`、`#7CB33B`、`#4A3F35`、`#e3f1ea`、`#d6e2db`、`#962d12`），更新 Favicon、頂部橫式 Logo 與深森林綠投影模式（含白底 Logo 牌、`#a6f4ba` 標題、`#b6f171` 取件碼）。
-  - `student_page.py` 同步導入 SOIL 配色與內嵌 SVG 圖示／Favicon，維持單檔上傳 R2 即可獨立顯示。
-  - `test_classdrop.py` 補上 SVG 靜態路由檢查（7/7 OK）。
-- 透過瀏覽器於 Cloudflare 後台完成 R2 前置設定（**未動到既有其他專案儲存桶，也未將真實 Account ID 或金鑰寫入專案檔案**）：
-  - 建立專用儲存桶 `soil-share-files`（預設位置 Automatic → APAC、Standard 儲存類型）。
-  - 開啟 `R2.dev` 公開存取網址。
-  - 建立並驗證 `Object Lifecycle Rules`：`soil-share-auto-expire`（前綴 `s/`、1 天後自動刪除，狀態 `Enabled`）。
-  - 使用者已自行點擊建立完成專屬 R2 API Token（名稱 `SOIL Share`、權限 `Object Read & Write`、僅限 `soil-share-files`；未經 AI 讀取或記錄任何金鑰）。
-- 使用者實測 `SOIL Share` 回報「測試沒問題」（由截圖可見學員下載頁標題 `課堂教材下載 — SOIL Share` 與 R2 公開網址運作正常），但反映 TinyURL 短網址會出現含廣告與 8 秒倒數的 Preview 過渡畫面。
-- 新增並部署輕量 Cloudflare Worker（[worker/index.js](worker/index.js)）至 `soil-share`（綁定 R2 `BUCKET` → `soil-share-files`），支援 `GET /<代碼>` 轉址至 `/<代碼>/` 直讀 `s/<代碼>/index.html`、大檔 `Range` 串流、`HEAD`、中文已結束 404 頁與 `/s/<代碼>/...` 相容路由；線上已驗證 `GET /` 回傳 `200`（`SOIL Share Worker is running.`）與不存在代碼回傳 `404` 中文提示頁。
-- 更新 `app.py` 與 `ui/index.html`：當 `public_base_url` 非 `*.r2.dev` / `*.r2.cloudflarestorage.com` 時，直接產生 `<worker>/<session_id>` 並跳過 TinyURL / `is.gd`；同時修正右側「自動產生短網址」核取方塊「字）」單字換行瑕疵。
-- 執行 `python -m unittest test_classdrop.py -v`：**13/13 通過**，`node --check worker/index.js` 語法檢查通過。
-- 使用者切換第 5 欄為 `soil-share` Worker 網址後**實機複測成功**：截圖確認多檔上傳（`supabase.docx` + `SOIL-Class-Portable-0.6.1.exe`，共 96.8 MB）直接透過 Worker 零廣告短網址開啟 SOIL Share 學員下載頁，品牌圖示、色彩與「全部打包下載」按鈕顯示皆正常。
-- 新增零依賴 [setup_code.py](setup_code.py) 與 `app.py` 端點 `/api/config/export-code`、`/api/config/import-code`：支援明碼設定碼 `SOILSHARE1.`、密碼加密設定碼 `SOILSHARE1E.`（PBKDF2-HMAC-SHA256 200,000 次 + HMAC-SHA256 CTR + Encrypt-then-MAC）與直接貼上 `config.json`，套用時自動存檔並測試 R2 連線；`ui/index.html` 同步加入快速匯入卡片與可折疊匯出區塊（並補充 24H 規則權限說明）。
-- 更新 `app.py` 支援 PyInstaller 單檔執行（`sys._MEIPASS` 定位 `ui/`、`sys.stdout is None` 防護），產生多尺寸圖示 `assets/soil-share.ico`，並以 PyInstaller 6.22.3（僅作為建置期工具，程式執行期仍零外部依賴）打包 **`outputs/SOIL-Share-Portable.exe`（12.7 MB）**；煙霧測試驗證首頁、SVG 圖示、`/api/state` 與 `/api/config/export-code` 皆正常，且執行檔內不含任何個人金鑰。
-- 執行 `python -m unittest test_classdrop.py -v`：**17/17 通過**（0.793s）。
-- 透過 **Google Stitch** 建立專案 `SOIL Share｜課堂雲端快傳（極簡改版）`（設計系統 `SOIL Share Minimal Botanical`），下載並參考設計稿（`.stitch/designs/soil-share-main.html` / `.png`）完成**零外部 CDN** 極簡風改版：
-  - `ui/index.html`：改為無巢狀外框的雙欄極簡配置、底線式表單、極細分隔線檔案清單、單線條 SVG 圖示（移除所有 Emoji）、單行顯示的 Worker 短網址與複製圖示按鈕、明亮極簡風投影模式，以及緊湊免捲動的設定彈窗（保留所有功能與 ID）。
-  - `student_page.py`：同步改為相同極簡植栽風，維持單檔上傳 R2 即可獨立顯示。
-  - 使用 Playwright 實際截圖檢查主畫面、設定彈窗、投影模式與學員端，並修正網址換行與設定彈窗高度裁切細節。
-- 執行 `python -m unittest test_classdrop.py -v`：**18/18 通過**（0.813s）。
-- 精簡緊湊化設定彈窗（`ui/index.html`）：寬度調至 `600px`、`Account ID` 與「儲存桶名稱」改為並排，縮短提示文案並收斂間距；Playwright 實測 `1080×720` 下「▸ 產生設定碼」**收合（560px）與展開（663px）皆免捲動**。
-- 將本機資料目錄由 `%LOCALAPPDATA%\ClassDropR2\` 改為 **`%LOCALAPPDATA%\SOILShare\`**（[app.py](app.py)），並內建單次自動遷移機制（`_migrate_legacy_data`：若新目錄尚無 `config.json` / `sessions.json` 會自動從舊目錄複製，絕不覆蓋新檔）；同步優化設定碼密碼欄提示為選填，更新 `README.md`、`AGENTS.md` 與單元測試。
-- 排查發現 6 個殘留背景程序（4 個舊版 `ClassDropR2.pyw` 的 `pythonw.exe` + 2 個 `SOIL-Share-Portable.exe`），原因為關閉 Edge/Chrome App 視窗時不會自動終止本機 HTTP 伺服器；已全數清除。
-- 新增視窗生命週期自動收尾機制（`app.py` 的 `_LifecycleMonitor` watchdog + `/api/heartbeat` + `/api/window-close`，搭配 `ui/index.html` 的心跳與 `pagehide sendBeacon`；關視窗約 3 秒自動結束，F5 重整不會誤關，`--no-browser` 模式不受影響）。
-- 同步完成主版面閒置／進行中對稱優化（`1020×660` 預設視窗、頂部對齊、雙欄像素切齊、右側 `.panel-card`、巢狀 `#f6f8f7` 分享中區塊、0 檔時柔和停用「開始分享」）。
-- 執行 `python -m unittest test_classdrop.py -v`：**20/20 通過**（1.327s）；重打包 **`outputs/SOIL-Share-Portable.exe`（12.7 MB）** 並通過煙霧測試。
-- 實作 **Worker 固定入口自動跳轉**（[worker/index.js](worker/index.js)、[app.py](app.py)、[ui/index.html](ui/index.html)）：開始／更新分享時寫入 `s/latest.json`，停止並清除時一併刪除；訪問根路徑 `/` 即時 `302`（`no-store`）跳轉至目前場次，無進行中分享時顯示極簡中文狀態頁；老師端與投影大字模式改以固定入口為主顯示（底下小字保留 `/<代碼>` 直連連結）。已重新部署至 Cloudflare（版本 `4297d03e`），驗證 `/health` 與 `/` 狀態頁正常，**`test_classdrop.py` 21/21 通過**（1.296s），並重打包驗證最新 **`outputs/SOIL-Share-Portable.exe`**。
-- 參照 `SOIL Class` / `SOIL Meet` 說明書格式，以 Playwright 實際渲染並擷取 **9 張去識別化真實截圖**（`docs/screenshots/`：`01-teacher-idle.png` ～ `09-worker-idle.png`，全數使用示範資料 `soil-share.example.workers.dev` 與假金鑰），撰寫完整圖解使用說明書 [docs/USER-GUIDE.md](docs/USER-GUIDE.md)，並升級 [README.md](README.md) 加入置中 Logo、Release 下載連結與三格畫面預覽。
+## 本輪完成：離線純 SVG QR Code 手機掃碼存取（2027-01-02）
+- **零依賴 QR Code 產生模組（`qr_code.py`）**：
+  - 純 Python 標準函式庫實作 ISO/IEC 18004（UTF-8 Byte 模式、ECC Level M 容錯、自動適配 Version 1–20 含超長預簽章網址自動降級 Level L、8-Mask 最佳評分、4-module 留白靜音區），輸出精簡單一路徑 `<svg>`。
+- **本機 API 與前端整合（`app.py`、`ui/index.html`）**：
+  - 新增 `GET /api/qr.svg?data=...`（未帶參數自動取目前分享中連結；`download=1` 觸發下載 `soil-share-qr.svg`）。
+  - 老師端「分享中」卡片直接顯示 QR Code（點擊可放大進入投影模式）與「下載 QR 圖檔」按鈕。
+  - 「投影大字」全螢幕模式加入大尺寸高對比 QR Code 白底圓角卡片，方便教室前後排手機／平板零打字掃碼。
+- **測試與打包**：
+  - `test_classdrop.py` 擴充 ISO/IEC 18004 反向解碼往返測試（含 Format BCH、Reed-Solomon 糾錯驗證、中文路徑與長網址）與 `/api/qr.svg` 端點測試，**23/23 通過**。
+  - 重新打包 `outputs/SOIL-Share-Portable.exe`（12.7 MB）並同步複製至 `C:\Users\User\Desktop\AI Tools\SOIL Share\SOIL-Share-Portable.exe`；尚未實機以手機掃描驗證。
 
-## 進行中
-- 無進行中的程式碼修改任務。
+## 前次完成：SOIL 課堂百寶箱視覺素材與系列整理（2026-12-26）
+- **Notion 網頁橫幅圖（含官方太極新芽 Logo）**：
+  - `media/outputs/SOIL-Series-Notion-Cover-1500x600.png`（`1500 × 600` / `5:2`，Notion 專用）
+  - `media/outputs/SOIL-Series-Notion-Cover-16x9.jpg`（`1344 × 756` / `16:9` 完整寬版原圖）
+- **6 款官方 Logo 統一規格（`media/outputs/soil-series-logos/`）**：
+  - 依順序 `01-SOIL-Class` → `02-SOIL-Meet` → `03-SOIL-Record` → `04-SOIL-Share` → `05-SOIL-Wall` → `06-SOIL-Sign` 打包正牌 **SVG＋透明 PNG**。
+  - 畫布全部統一為 **`1600 × 480`**、主體高度 **`360px`** 置中對齊（含對齊預覽 `SOIL-Logos-Size-Check.jpg`）。
+- **6 張 Notion Gallery 卡片封面（雙版本，依同順序重排）**：
+  - **版本 B（使用者選定｜純粹官方 Logo 主視覺）**：`media/outputs/notion-cards-logo/01-SOIL-Class.jpg` ～ `06-SOIL-Sign.jpg` 與 `SOIL-Cards-Logo-Preview-3x2.jpg`（`1344 × 756`，已標記 `01 / 06`～`06 / 06`）。
+  - **版本 A（保留備用｜3D 日光層板＋原廠 Logo 銘牌）**：`media/outputs/notion-cards/01-SOIL-Class.jpg` ～ `06-SOIL-Sign.jpg` 與 `SOIL-Cards-Preview-3x2.jpg`（其中 `SOIL Record` 機身指示燈與 Logo 已換成正牌紅點 `#B54C3E`）。
+- **GitHub 與本機資料夾命名統一（跨專案）**：
+  - `chunyifish/screen-recorder` → **`chunyifish/SOIL-Record`**（本機真正的 `SCREEN RECORDER` 更名為 `C:\Codex_Projects\SOIL Record` 並更新 remote；舊網頁原型還原為 `20261116scrren recorder`）。
+  - `chunyifish/codex-online-classroom-guide` → **`chunyifish/SOIL-Meet`**（本機 `20261201online meeting` 更名為 `20261201 SOIL Meet` 並更新 remote）。
+  - `20261206 SOILPoint` → **`20261206 SOIL Class`**（同步更新本專案 `media/film/model.py` 參照路徑並驗證可載入 `moderngl`）。
+  - `chunyifish/SOIL-Sign`：更新 GitHub Homepage 與簡介為 Cloudflare Workers 正式網址 `https://soil-sign.ntputec.workers.dev`。
+- **桌面 `AI Tools` 發行檔分類整理**：
+  - 於 `C:\Users\User\Desktop\AI Tools\` 依工具分資料夾存放：`SOIL Class\SOIL-Class-Plus-Portable-0.7.4.exe`、`SOIL Record\SOIL-Screen-Recorder-Portable-0.2.1-x64.zip`、`SOIL Record\SOIL-Screen-Recorder-Setup-0.2.1-x64.exe`、`SOIL Share\SOIL-Share-Portable.exe`（保留原有 `MinInterpreter\` 與 `SOIL Class\` 內容未動）。
 
-## 重要決策
-- 保留既有 `README.md` 完整內容與專案結構，僅做索引與啟動細節增補。
-- 因目前尚無外部來源文件、設計素材或打包交付物，暫不建立空的 `materials/`、`assets/`、`outputs/` 資料夾，待有實際用途時再新增；既有 `ui/` 目錄已於 `README.md` 與 `AGENTS.md` 說明用途。
-- 已完成 Google Stitch 極簡改版、Worker 短網址、設定碼與 `SOIL-Share-Portable.exe`；後續可視需求評估補齊更多單元測試與老師端圖文說明。
-- 更名為 `SOIL Share` 時，為避免影響既有設定檔、桌面捷徑、R2 生命週期規則與進行中的取件碼連結，刻意保留 `%LOCALAPPDATA%\ClassDropR2\`、`ClassDropR2.pyw`、`啟動課堂快傳.bat`、`test_classdrop.py`、`classdrop-auto-expire` 規則 ID 與 `classdrop:` 取件碼雜湊前綴。
+## 本輪完成：Python 3D 亮點宣傳影片（2026-12-26）
+- **風格對齊**：延續同系列 `SOIL Sign`（Python + ModernGL 3D 日光植栽教室、超採樣渲染、原創配樂、臺灣華語旁白與圓角深綠字幕膠囊），並保留 `SOIL Meet` / `SOIL Wall` 的痛點開場與片尾 GitHub QR Code 結構。
+- **3D 建模與管線（`media/film/`）**：
+  - `prep_assets.py`：透過 Playwright + Chrome 將 `ui/soil-share-logo.svg`、`ui/soil-share-icon.svg` 轉成高解析透明 PNG（`media/assets/`）。
+  - `model.py`、`light.glsl`、`lens.glsl`、`studio.py`：純 Python 公尺制 3D 建模（日光窗光教室、雙筆電、手機、木紋與 4096px PCF 陰影、光學景深），並為 SOIL Share 客製雕塑 **3D 雲端中繼節點（雙發光軌道環＋立體上傳箭頭）與弧線飛翔檔案封包**。
+  - `score.py`：NumPy + SciPy 合成原創 120 BPM 立體聲配樂與 UI 音效（拖檔、分享、雲端分發泛音、取件碼輸入、解鎖、ZIP 下載完成、停止清除）。
+  - `voice/record.py`、`voice/mix.py`：Microsoft Edge TTS（`zh-TW-HsiaoChenNeural`）8 句臺灣華語旁白、配樂自動閃避混音與動態計算寬度的 `voice.ass` 圓角字幕膠囊（`edge-tts` 安裝於隔離的 `media/film/vendor/`，不影響主程式零依賴）。
+- **成品交付物（`media/outputs/`）**：
+  - `SOIL-Share-TW.mp4`（29.2 MB，1920×1080 / 24 fps / 40.00s / H.264 BT.709 + AAC 48kHz stereo，含旁白與字幕）
+  - `SOIL-Share-Film.mp4`（30.1 MB，純配樂版，無旁白無字幕）
+  - `SOIL-Share-cover.jpg`（254 KB，1920×1080 宣傳片封面圖，含可掃描 GitHub QR Code）
+  - `SOIL-Share-TW.srt`（外掛 SRT 字幕檔）
+- **驗證狀態**：已完成 `ffprobe` 規格檢查、9 宮格試拍圖檢查與成片 8 格抽格總覽（`media/film/frames/final_verify.jpg`），字幕寬度、字體清晰度、3D 雲端箭頭防穿模、畫面裁切皆已確認；音訊試聽與手機實機掃描片尾 QR Code 留待使用者人工最終確認。
 
-## 未完成或阻礙／待確認
-- **`SOIL-Share-Portable.exe` 尚未在無 Python 的另一台電腦實測**：本機已通過啟動與 API 煙霧測試，建議之後雙擊確認 GUI 視窗與工作列圖示，並拿至另一台電腦實測設定碼匯入。
-- **品牌 Logo 與畫面尚未經實機瀏覽器目視確認**：`ui/soil-share-logo.svg` 中的 `Share` 文字與投影模式／學員頁視覺配置建議實際雙擊啟動檢視微調（如字距與邊界留白）。
-- 已建立 `.gitignore` 並初始化 Git（`main`），排除 `__pycache__/`、`.data/`、`debug.log`、`.stitch/` 與 `outputs/*.exe`（免安裝單檔改由 GitHub Release `v1.0.0` 發布），推送至 `chunyifish/SOIL-Share`（Public）。
+## 前次完成事項與成果位置
+- **品牌更名與視覺系統**：更名為 **SOIL Share**，延續同系列雙色葉芽標誌（`#0E6135` / `#7CB33B` / `#4A3F35`）；新增 `ui/soil-share-icon.svg`、`ui/soil-share-logo.svg`、`assets/soil-share.ico`、`assets/soil-share-icon-256.png`。
+- **Cloudflare R2 與零廣告 Worker**：
+  - 建立專用儲存桶 `soil-share-files`、24H 自動清除規則 `soil-share-auto-expire`（`s/` 前綴 1 天）與最小權限 `Object Read & Write` API Token（未寫入任何真實 Account ID 或金鑰至專案檔案）。
+  - 新增並部署輕量 Worker `worker/index.js`（版本 `4297d03e`，綁定 `BUCKET`）：支援固定入口 `/` 即時 `302`（`no-store`）跳轉至 `s/latest.json` 目前場次、`/<代碼>` 短網址、大檔 `Range` 串流、`/health` 健康檢查與極簡中文狀態頁（已線上驗證 `/health` 與 `/` 閒置頁）。
+- **一鍵設定碼與本機路徑遷移**：
+  - 新增零依賴 `setup_code.py` 與 `/api/config/export-code`、`/api/config/import-code`，支援免密碼 `SOILSHARE1.`、PBKDF2-HMAC-SHA256 加密 `SOILSHARE1E.` 與 JSON 匯入。
+  - 本機資料目錄改為 `%LOCALAPPDATA%\SOILShare\`，並內建單次自動複製遷移舊路徑 `ClassDropR2\`（`_migrate_legacy_data`）。
+- **Google Stitch 極簡改版與體驗修正**：
+  - 以 Google Stitch 設計系統 `SOIL Share Minimal Botanical` 完成零外部 CDN 極簡改版（`ui/index.html`、`student_page.py`、明亮投影大字模式、3 分頁免捲軸設定彈窗）。
+  - 精修主版面閒置／進行中對稱（預設視窗 `1020×660`、雙欄像素切齊、0 檔柔和停用「開始分享」）。
+  - 修復關閉視窗後背景程序殘留問題（`_LifecycleMonitor` watchdog + `/api/heartbeat` + `/api/window-close` + `pagehide sendBeacon`），並清除先前殘留的 6 個背景程序。
+- **單檔打包與自動化測試**：
+  - 打包 **`outputs/SOIL-Share-Portable.exe`（12.7 MB）**（PyInstaller 6.22.3 僅作建置工具，執行期維持零外部依賴），通過本機 HTTP／SVG／API／`root_url` 煙霧測試。
+  - `python -m unittest test_classdrop.py -v`：**21/21 通過**（1.296s）；`node --check worker/index.js` 語法檢查通過。
+- **GitHub 發布與圖解說明書**：
+  - 建立 `.gitignore`（排除 `__pycache__/`、`.data/`、`debug.log`、`.stitch/`、`build_tmp/`、`outputs/*.exe`），建立並推送 Public 儲存庫 `https://github.com/chunyifish/SOIL-Share`。
+  - 發布 Releases：`v1.0.0`、`v1.0.1`（附上 `SOIL-Share-Portable.exe`）。
+  - 新增 `docs/USER-GUIDE.md` 與 9 張去識別化實際軟體截圖（`docs/screenshots/`），升級 `README.md` 置中 Logo、Release 下載連結與畫面預覽（已推送 commit `6268560`）。
 
-## 下一步建議
-**雙擊實測 `outputs/SOIL-Share-Portable.exe` 與一鍵設定碼匯出／匯入流程。**
-- 具體做法：開啟現有設定 →「📤 產生設定碼」（建議加保護密碼），再用 `SOIL-Share-Portable.exe` 確認無黑框啟動與「⚡ 快速匯入」運作順暢。
-- 選做：確認無誤後可關閉 Cloudflare `r2.dev` 公開存取，或將單檔 `.exe` 給少量進階夥伴並各自搭配其設定碼／R2 帳號。
+## 重要決策與理由
+- **採 Cloudflare Worker 取代第三方短網址**：TinyURL 會插播 8 秒廣告過渡頁，`is.gd` 對 `.r2.dev` 易逾時或失敗；自建 Worker 綁定 R2 `BUCKET` 同時解決廣告、速率限制與固定入口 `/` 自動跳轉問題（`r2.dev` 退為備援）。
+- **採 `s/latest.json` 指標而非 KV**：沿用既有 R2 綁定即可零新增資源，且自動受 `s/` 前綴 24H 生命週期規則保護。
+- **設定碼保留「方法 1」（免密碼選填）**：個人自用可直接留空產生 `SOILSHARE1.`，對外傳送則填入保護密碼產生 `SOILSHARE1E.`；不內嵌任何真實金鑰進 `.exe` 或 Repo。
+- **保留相容識別與檔名**：`ClassDropR2.pyw`、`啟動課堂快傳.bat`、`test_classdrop.py`、`classdrop-auto-expire` 與 `classdrop:` 取件碼雜湊前綴暫維持原名，避免破壞既有規則、捷徑或進行中連結。
+- **維持 Git 儲存庫輕量**：`outputs/*.exe` 不入 Git，改由 GitHub Releases 發布；`.stitch/`、`debug.log` 與 `.data/` 列入 `.gitignore`。
+
+## 已驗證 vs. 待人工／實機確認
+- **已驗證**：
+  - 單元測試 21/21 通過、`worker/index.js` 語法檢查通過、`SOIL-Share-Portable.exe` 煙霧測試通過。
+  - Cloudflare `soil-share` Worker（`4297d03e`）`/health` 與 `/` 閒置中文狀態頁線上回應正常。
+  - 使用者已實測多檔（96.8 MB）經 Worker 上傳與學員下載成功、免密碼 `SOILSHARE1.` 套用連線成功。
+  - `README.md` 與 `docs/USER-GUIDE.md` 共 12 處圖片連結皆有效且無真實機密資訊。
+- **待人工／實機確認（未完成）**：
+  - 宣傳影片播放試聽（旁白與配樂混音平衡）及手機實機掃描片尾 GitHub QR Code。
+  - 固定入口 `/` 在「開始分享 → 瀏覽器訪問根網址自動跳轉 → 停止並清除」的完整端對端實測。
+  - 按 `×` 關閉新版 `SOIL-Share-Portable.exe` 視窗後，約 3 秒是否自動結束背景程序（工作管理員確認）。
+  - 在未安裝 Python 的另一台電腦實測 `SOIL-Share-Portable.exe` 與設定碼匯入。
+  - 取件碼模式端對端下載實測。
+  - 視需求決定是否輪替曾在對話截圖中短暫露出的 R2 API Token，以及是否關閉 R2 原本的 `R2.dev` 公開存取。
+  - **跨專案舊連結提醒（尚未修改其他專案追蹤檔案）**：`20261201 SOIL Meet\README.md` 與 `outputs\meet-forest-v02\film.py`、`SOIL Record\README.md`、`20261225 SOIL Sign\README.md` 內仍含舊 Repo 網址／舊路徑或舊 `chatgpt.site` 連結，待決定是否一併更新推送。
+
+## 下次開工建議
+**第一個具體動作**：執行一輪 2 分鐘的 `v1.0.1` 收尾實機驗收（並順手試聽 `SOIL-Share-TW.mp4`）。
+- 做法：雙擊 `outputs/SOIL-Share-Portable.exe`（或 `C:\Users\User\Desktop\AI Tools\SOIL Share\SOIL-Share-Portable.exe`）→ 上傳 1 個小檔並開啟取件碼 → 開始分享 → 瀏覽器開 Worker 根網址確認自動 `302` 跳轉與解鎖下載 → 按「停止並清除」確認根網址回到閒置頁 → 關視窗等 3 秒確認背景無殘留程序。
+- 驗收方式：以上步驟皆正常後勾選 `TODO.md` 高優先項目（若有修改再評估是否補發 `v1.0.2`）。
+- 順手提醒：若之後要推送本專案至 GitHub，建議先更新 `.gitignore` 排除 `media/film/vendor/`、`media/film/silent.mp4`、`media/film/*.wav` 與大型 `.mp4` 成品檔（本次收工依規範未執行 Git 提交或推送）。

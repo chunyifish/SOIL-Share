@@ -134,6 +134,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      text-decoration: none;
       border: 1px solid transparent;
       border-radius: 8px;
       padding: 9px 16px;
@@ -596,6 +597,58 @@
       flex-wrap: wrap;
     }
     .share-actions .push-right { margin-left: auto; }
+    .share-qr-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .share-qr-trigger {
+      flex: none;
+      padding: 4px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: border-color 0.14s ease, transform 0.14s ease;
+    }
+    .share-qr-trigger:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+    .share-qr-img {
+      display: block;
+      width: 88px;
+      height: 88px;
+      image-rendering: pixelated;
+    }
+    .share-qr-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      min-width: 0;
+    }
+    .share-qr-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-strong);
+    }
+    .share-qr-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .share-qr-dl {
+      margin-top: 4px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+    }
     .share-footnote {
       padding-top: 12px;
       border-top: 1px solid var(--surface-subtle);
@@ -785,6 +838,21 @@
       color: var(--muted);
       letter-spacing: 0.04em;
     }
+    .projector-qr-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 12px 36px rgba(17, 24, 21, 0.06);
+      display: grid;
+      place-items: center;
+    }
+    .projector-qr-img {
+      display: block;
+      width: clamp(190px, 32vh, 268px);
+      height: clamp(190px, 32vh, 268px);
+      image-rendering: pixelated;
+    }
     .projector-url {
       font-family: var(--mono);
       font-size: clamp(20px, 3.1vw, 44px);
@@ -958,6 +1026,17 @@
             </button>
           </div>
 
+          <div class="share-qr-row">
+            <button id="shareQrBtn" class="share-qr-trigger" type="button" title="點擊放大投影 QR Code" aria-label="放大投影 QR Code">
+              <img id="shareQrImg" class="share-qr-img" alt="分享連結 QR Code" />
+            </button>
+            <div class="share-qr-info">
+              <div class="share-qr-title">手機掃碼開啟</div>
+              <div class="share-qr-desc">手機相機對準即可存取，點圖可放大投影</div>
+              <a id="downloadQrBtn" class="btn btn-outline share-qr-dl" href="/api/qr.svg?download=1" download="soil-share-qr.svg">下載 QR 圖檔</a>
+            </div>
+          </div>
+
           <div class="share-actions">
             <button id="copyUrlBtn" class="btn btn-soft btn-sm" type="button">複製連結</button>
             <button id="projectorBtn" class="btn btn-outline btn-sm" type="button">投影大字</button>
@@ -1072,9 +1151,12 @@
     </button>
     <img class="projector-logo" src="/soil-share-logo.svg" alt="SOIL Share" />
     <div id="projectorTitle" class="projector-title">課堂教材下載</div>
+    <div class="projector-qr-card">
+      <img id="projectorQrImg" class="projector-qr-img" alt="課堂教材下載 QR Code" />
+    </div>
     <div id="projectorUrl" class="projector-url"></div>
     <div id="projectorPin" class="projector-pin hidden"></div>
-    <div class="projector-hint">請於瀏覽器網址列輸入 · 24 小時自動清除</div>
+    <div class="projector-hint">手機掃描 QR Code 或於瀏覽器輸入網址 · 24 小時自動清除</div>
   </div>
 
   <div id="toast" class="toast hidden"></div>
@@ -1082,6 +1164,7 @@
   <script>
     let currentState = null;
     let pollTimer = null;
+    let lastQrUrl = '';
 
     function formatSize(bytes) {
       if (!bytes) return '0 B';
@@ -1253,6 +1336,12 @@
 
         const displayUrl = share.root_url || share.short_url || share.share_url;
         document.getElementById('shareUrlText').textContent = displayUrl;
+        if (displayUrl && displayUrl !== lastQrUrl) {
+          lastQrUrl = displayUrl;
+          const encoded = encodeURIComponent(displayUrl);
+          document.getElementById('shareQrImg').src = `/api/qr.svg?data=${encoded}`;
+          document.getElementById('downloadQrBtn').href = `/api/qr.svg?download=1&data=${encoded}`;
+        }
         document.getElementById('modeTag').textContent =
           share.mode === 'public_page' ? '完整教材頁' : '24H 直連';
 
@@ -1290,6 +1379,7 @@
         stopBtn.classList.add('hidden');
         progWrap.classList.add('hidden');
         activeBox.classList.add('hidden');
+        lastQrUrl = '';
       }
 
       if (status === 'packing' || status === 'uploading' || status === 'stopping') {
@@ -1437,11 +1527,15 @@
 
     // Projector Overlay
     const overlay = document.getElementById('projectorOverlay');
-    document.getElementById('projectorBtn').onclick = () => {
+    function openProjector() {
       const share = currentState?.share;
       if (!share) return;
+      const displayUrl = share.root_url || share.short_url || share.share_url;
       document.getElementById('projectorTitle').textContent = share.title || '課堂教材下載';
-      document.getElementById('projectorUrl').textContent = share.root_url || share.short_url || share.share_url;
+      document.getElementById('projectorUrl').textContent = displayUrl;
+      if (displayUrl) {
+        document.getElementById('projectorQrImg').src = `/api/qr.svg?data=${encodeURIComponent(displayUrl)}`;
+      }
       const pinEl = document.getElementById('projectorPin');
       if (share.pin && share.mode === 'public_page') {
         pinEl.classList.remove('hidden');
@@ -1450,7 +1544,9 @@
         pinEl.classList.add('hidden');
       }
       overlay.classList.remove('hidden');
-    };
+    }
+    document.getElementById('projectorBtn').onclick = openProjector;
+    document.getElementById('shareQrBtn').onclick = openProjector;
     document.getElementById('closeProjectorBtn').onclick = () => overlay.classList.add('hidden');
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {

@@ -10,6 +10,7 @@ import urllib.request
 import http.server
 from pathlib import Path
 
+from qr_code import QRError, encode_qr_matrix, render_qr_svg
 from r2_client import R2Client, _content_disposition_attachment, _encode_uri_path
 from setup_code import SetupCodeError, decode_setup_code, encode_setup_code
 from student_page import build_manifest, build_student_index_html, compute_pin_token
@@ -323,6 +324,123 @@ class TestLifecycleMonitor(unittest.TestCase):
                 with opener.open(req) as resp:
                     self.assertEqual(resp.status, 200)
                     self.assertTrue(json.loads(resp.read().decode("utf-8"))["ok"])
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
+class TestQRCode(unittest.TestCase):
+    def _decode_and_verify(self, text: str) -> None:
+        import qr_code
+
+        m = encode_qr_matrix(text)
+        size = len(m)
+        ver = (size - 17) // 4
+
+        # Verify both copies of format info and BCH(15,5)
+        coords1 = [(8, 0), (8, 1), (8, 2), (8, 3), (8, 4), (8, 5), (8, 7), (8, 8), (7, 8), (5, 8), (4, 8), (3, 8), (2, 8), (1, 8), (0, 8)]
+        coords2 = [(size - 1 - i, 8) for i in range(8)] + [(8, size - 15 + i) for i in range(8, 15)]
+        f1 = sum((1 << i) for i, (x, y) in enumerate(coords1) if m[y][x])
+        f2 = sum((1 << i) for i, (x, y) in enumerate(coords2) if m[y][x])
+        self.assertEqual(f1, f2)
+        unmasked = f1 ^ 0x5412
+        rem = unmasked
+        for bit in range(14, 9, -1):
+            if (rem >> bit) & 1:
+                rem ^= 0x537 << (bit - 10)
+        self.assertEqual(rem, 0)
+        self.assertTrue(m[size - 8][8])
+
+        ecc = "M" if ((unmasked >> 13) & 0x3) == 0 else "L"
+        mask = (unmasked >> 10) & 0x7
+
+        ref = qr_code._QRMatrix(ver, ecc)
+        ref.draw_function_patterns()
+        bits = []
+        right = size - 1
+        while right >= 1:
+            if right == 6:
+                right = 5
+            for vert in range(size):
+                for j in range(2):
+                    x = right - j
+                    upward = ((right + 1) & 2) == 0
+                    y = (size - 1 - vert) if upward else vert
+                    if not ref.is_function[y][x]:
+                        val = m[y][x]
+                        if mask == 0: inv = (x + y) % 2 == 0
+                        elif mask == 1: inv = y % 2 == 0
+                        elif mask == 2: inv = x % 3 == 0
+                        elif mask == 3: inv = (x + y) % 3 == 0
+                        elif mask == 4: inv = (x // 3 + y // 2) % 2 == 0
+                        elif mask == 5: inv = (x * y) % 2 + (x * y) % 3 == 0
+                        elif mask == 6: inv = ((x * y) % 2 + (x * y) % 3) % 2 == 0
+                        else: inv = ((x + y) % 2 + (x * y) % 3) % 2 == 0
+                        bits.append(int(val ^ inv))
+            right -= 2
+
+        raw_cw = len(bits) // 8
+        cws = [sum(bits[i * 8 + b] << (7 - b) for b in range(8)) for i in range(raw_cw)]
+        table, _ = qr_code._ECC_TABLES[ecc]
+        ec_per_block, num_blocks = table[ver - 1]
+        num_short = num_blocks - raw_cw % num_blocks
+        short_len = raw_cw // num_blocks
+        data_lens = [short_len - ec_per_block + (0 if i < num_short else 1) for i in range(num_blocks)]
+        data_blocks = [[] for _ in range(num_blocks)]
+        ec_blocks = [[] for _ in range(num_blocks)]
+        idx = 0
+        for col in range(max(data_lens)):
+            for b in range(num_blocks):
+                if col < data_lens[b]:
+                    data_blocks[b].append(cws[idx])
+                    idx += 1
+        for col in range(ec_per_block):
+            for b in range(num_blocks):
+                ec_blocks[b].append(cws[idx])
+                idx += 1
+
+        divisor = qr_code._rs_divisor(ec_per_block)
+        for b in range(num_blocks):
+            self.assertEqual(qr_code._rs_remainder(data_blocks[b], divisor), ec_blocks[b])
+
+        flat = [x for blk in data_blocks for x in blk]
+        dbits = [(x >> (7 - i)) & 1 for x in flat for i in range(8)]
+        self.assertEqual(sum(dbits[i] << (3 - i) for i in range(4)), 0b0100)
+        cc_bits = 8 if ver <= 9 else 16
+        length = sum(dbits[4 + i] << (cc_bits - 1 - i) for i in range(cc_bits))
+        start = 4 + cc_bits
+        out_bytes = bytes(sum(dbits[start + k * 8 + b] << (7 - b) for b in range(8)) for k in range(length))
+        self.assertEqual(out_bytes.decode("utf-8"), text)
+
+    def test_qr_roundtrip_and_svg(self):
+        for url in (
+            "https://soil-share.ntputec.workers.dev",
+            "https://soil-share.ntputec.workers.dev/v96uuc",
+            "https://example.com/課堂教材?id=1",
+            "https://example.com/presigned?" + "a" * 380,
+        ):
+            self._decode_and_verify(url)
+        svg = render_qr_svg("https://soil-share.ntputec.workers.dev")
+        self.assertTrue(svg.startswith("<svg "))
+        self.assertIn('viewBox="0 0 37 37"', svg)
+        self.assertIn("<path d=", svg)
+        with self.assertRaises(QRError):
+            render_qr_svg("")
+
+    def test_qr_svg_endpoint(self):
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), classdrop_app.RequestHandler)
+        port = server.server_address[1]
+        t = threading.Thread(target=server.serve_forever, daemon=True)
+        t.start()
+        try:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            url = f"http://127.0.0.1:{port}/api/qr.svg?data=https%3A%2F%2Fsoil-share.ntputec.workers.dev&download=1"
+            with opener.open(url) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("image/svg+xml", resp.headers.get("Content-Type", ""))
+                self.assertIn("soil-share-qr.svg", resp.headers.get("Content-Disposition", ""))
+                body = resp.read().decode("utf-8")
+                self.assertTrue(body.startswith("<svg "))
         finally:
             server.shutdown()
             server.server_close()
