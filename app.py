@@ -991,7 +991,7 @@ def _launch_desktop_window(url: str) -> None:
         if os.path.exists(exe):
             try:
                 subprocess.Popen(
-                    [exe, f"--app={url}", "--window-size=1020,660"],
+                    [exe, f"--app={url}", "--window-size=1080,720"],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                 )
