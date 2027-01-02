@@ -1,7 +1,7 @@
 # PROGRESS.md — 專案進度紀錄
 
 - **更新日期**：2027-01-02
-- **目前狀態**：**SOIL Share** 已新增**離線純 SVG QR Code** 功能（老師端分享中卡片＋全螢幕投影大字模式＋一鍵下載 `.svg`），維持零外部套件依賴；單元測試 **23/23 通過**；已重新打包 `outputs/SOIL-Share-Portable.exe`（12.7 MB）並同步至桌面 `AI Tools\SOIL Share\`。Cloudflare `soil-share` Worker 維持版本 `4297d03e`。尚待手機實機掃描 QR Code 與 v1.0.1 端對端驗收確認。
+- **目前狀態**：**SOIL Share v1.0.2** 已完成離線純 SVG QR Code、單屏無捲軸緊湊版面與實機功能測試；單元測試 **23/23 通過**；已重新打包 `outputs/SOIL-Share-Portable.exe`（12.7 MB）並同步至桌面 `AI Tools\SOIL Share\`，發布 GitHub Release `v1.0.2`。Cloudflare `soil-share` Worker 維持版本 `4297d03e`。
 
 ## 本輪完成：離線純 SVG QR Code 手機掃碼存取（2027-01-02）
 - **零依賴 QR Code 產生模組（`qr_code.py`）**：
@@ -12,7 +12,7 @@
   - 「投影大字」全螢幕模式加入大尺寸高對比 QR Code 白底圓角卡片，方便教室前後排手機／平板零打字掃碼。
 - **測試與打包**：
   - `test_classdrop.py` 擴充 ISO/IEC 18004 反向解碼往返測試（含 Format BCH、Reed-Solomon 糾錯驗證、中文路徑與長網址）與 `/api/qr.svg` 端點測試，**23/23 通過**。
-  - 重新打包 `outputs/SOIL-Share-Portable.exe`（12.7 MB）並同步複製至 `C:\Users\User\Desktop\AI Tools\SOIL Share\SOIL-Share-Portable.exe`；尚未實機以手機掃描驗證。
+  - 重新打包 `outputs/SOIL-Share-Portable.exe`（12.7 MB）並同步複製至 `C:\Users\User\Desktop\AI Tools\SOIL Share\SOIL-Share-Portable.exe`，經使用者實機測試通過（版面無水平／垂直捲軸，QR Code 存取正常）。
 
 ## 前次完成：SOIL 課堂百寶箱視覺素材與系列整理（2026-12-26）
 - **Notion 網頁橫幅圖（含官方太極新芽 Logo）**：

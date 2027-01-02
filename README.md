@@ -4,7 +4,7 @@
   <img src="ui/soil-share-logo.svg" alt="SOIL Share Logo" width="300" />
 </p>
 
-> **下載與說明**：[GitHub Releases 下載免安裝版 (v1.0.1)](https://github.com/chunyifish/SOIL-Share/releases/latest) ｜ [完整真實截圖使用說明書](docs/USER-GUIDE.md)
+> **下載與說明**：[GitHub Releases 下載免安裝版 (v1.0.2)](https://github.com/chunyifish/SOIL-Share/releases/latest) ｜ [完整真實截圖使用說明書](docs/USER-GUIDE.md)
 
 專為教學現場設計的 Windows 桌面檔案分享工具，延續 SOIL 系列極簡視覺風格，解決傳統 HFS 必須「同一個區網」才能分享的限制。  
 檔案只需由老師電腦上傳 **1 次** 至 Cloudflare R2，即可讓 **100 位以上學員**（不論連教室 Wi-Fi、手機熱點還是遠端網路）直接透過瀏覽器高速下載，下課按停止分享即自動清除雲端檔案。
@@ -25,7 +25,7 @@
 - **零外部套件依賴**：僅使用 Python 3 標準函式庫，免 `pip install`，雙擊即可開啟獨立桌面視窗。
 - **專為電腦學員設計**：
   - 支援單檔下載與**一鍵全部打包下載 (ZIP)**（零 CPU 負擔打包）。
-  - **一鍵複製連結**、**自動產生短網址**、**全螢幕投影大字模式**（方便學員直接看投影輸入網址）。
+  - **一鍵複製連結**、**自動產生短網址**、**離線純 SVG QR Code（支援下載圖檔）**、**全螢幕投影大字與 QR Code 模式**（方便電腦與手機／平板學員快速存取）。
   - 支援選填 **4 位數課堂取件碼** 保護。
 - **安全與防呆**：
   - 按「停止分享並清除」會立即刪除 R2 上的所有本次教材檔案，連結立刻失效。
